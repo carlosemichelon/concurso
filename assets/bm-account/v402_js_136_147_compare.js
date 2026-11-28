@@ -919,6 +919,7 @@ function removeOldPdfButton(){
  return removed;
 }
 function reorder(){
+ if($('bm303-image-toolbar'))return true;
  const bar=document.querySelector('#imagens #bm209SyncBar.bm210ImageToolbar');
  const search=$('imageSearch'),filters=$('bm155ImageFilters');
  const ids=['bm155DisciplinaImagem','bm155AssuntoGeralImagem','bm155AssuntoEspecificoImagem','bm155SubassuntoImagem'];

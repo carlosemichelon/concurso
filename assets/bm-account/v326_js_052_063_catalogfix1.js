@@ -950,6 +950,7 @@ function adapt(){
  intro.classList.toggle('bm109-small',mobile);
  for(const lib of libraries){
   const {controls,opts,count,filter,help}=lib;
+  if(controls.closest('#cartoes')?.querySelector('#bm303-card-toolbar')||controls.closest('#imagens')?.querySelector('#bm303-image-toolbar'))continue;
   if(help)help.open=!mobile;
   if(mobile){
    if(filter.parentNode!==controls)controls.append(filter);

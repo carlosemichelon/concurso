@@ -243,7 +243,7 @@ function filterBar(){
   advanced.open=false;
  };
  before.append(reset);
- const refresh=$('bm242-refresh');if(refresh)before.append(refresh);
+ // Atualização permanece no painel Opções, separada dos filtros.
  const update=()=>{
   const count=[...advanced.querySelectorAll('select')].filter(x=>x.value).length;
   advanced.querySelector(':scope>summary').textContent='Mais filtros'+(count?' · '+count+' ativos':'');
@@ -276,11 +276,11 @@ function organization(){
   const actions=shell.querySelector(':scope>.bm242-actions');
   const delta=$('bm276-import-delta');
   if(actions||delta){
-   const back=makeDetail('bm299-lac-backups','Backup, importação e recuperação');
+   const back=makeDetail('bm299-lac-backups','Opções');
    const target=back.lastElementChild;
    if(actions)target.append(actions);
    if(delta)target.append(delta);
-   shell.append(back);
+   const filters=shell.querySelector('.bm242-filters');if(filters)filters.after(back);else shell.append(back);
   }
  }
 }
@@ -460,15 +460,18 @@ function toolbar(root,id,title){
  const main=create('div','bm303-primary');
  const actions=create('div','bm303-actions');
  const more=create('details','bm303-more');
- const label=create('summary','', 'Mais filtros e opções');
- label.setAttribute('aria-label','Abrir filtros e opções secundárias');
+ const label=create('summary','', 'Mais filtros');
+ label.setAttribute('aria-label','Abrir filtros adicionais');
  const inner=create('div','bm303-more-body');
- more.append(label,inner);node.append(main,actions,more);
+ more.append(label,inner);
+ const options=create('details','bm303-options bm303-more');
+ options.append(create('summary','','Opções'),create('div','bm303-options-body bm303-more-body'));
+ node.append(main,actions,more,options);
  const heading=own(root,':scope>h2');
  if(heading)heading.after(node);else root.prepend(node);
  return node;
 }
-const parts=(id)=>{const node=$(id);return {root:node,main:own(node,'.bm303-primary'),actions:own(node,'.bm303-actions'),more:own(node,'.bm303-more'),body:own(node,'.bm303-more-body')}};
+const parts=(id)=>{const node=$(id);return {root:node,main:own(node,'.bm303-primary'),actions:own(node,'.bm303-actions'),more:own(node,'.bm303-more'),body:own(node,'.bm303-more > .bm303-more-body'),options:own(node,'.bm303-options-body'),optionsDetails:own(node,'.bm303-options')}};
 function activeCounter(details){
  if(!details||details.dataset.bm303Counter)return;
  details.dataset.bm303Counter='yes';
@@ -490,105 +493,131 @@ function moveControls(root,destination,selector){
  const el=root?.querySelector(selector);
  if(el&&!destination.contains(el))put(destination,el);
 }
+// VS63: um único conjunto de filtros por biblioteca; ações não são filtros.
+function fieldTo(target,id,label){
+ const n=$(id);if(!n)return;
+ put(target,label?field(n,label,''):wrap(id));
+}
+function moveLegacyOptions(target,root,id){
+ const n=$(id);if(n&&root.contains(n))put(target,n);
+}
+function tidyLegacy(root,ids){
+ for(const id of ids){
+  const n=$(id);if(!n||!root.contains(n))continue;
+  // Os controles foram movidos; instruções remanescentes continuam em Opções.
+  if(!n.querySelector('input,select,button,a')&&!n.textContent.trim())n.hidden=true;
+ }
+}
+function finishFilters(x){
+ const extra=x.body.querySelector('input,select,button,[role="group"]');
+ x.more.hidden=!extra;
+ if(extra)activeCounter(x.more);
+ x.optionsDetails.hidden=!x.options.children.length;
+ if(!x.actions.children.length)x.actions.hidden=true;
+}
+function resetButton(target,id,fn){
+ const button=create('button','','Limpar filtros');button.id=id;button.type='button';button.addEventListener('click',fn);put(target,button);
+}
+function clearSearch(id){const n=$(id);if(n)n.value=''}
+function resetSelect(id,fallback='all'){
+ const n=$(id);if(!n)return;
+ const value=[...n.options].some(o=>o.value===fallback)?fallback:n.options[0]?.value;
+ if(value!==undefined&&n.value!==value){n.value=value;n.dispatchEvent(new Event('change',{bubbles:true}))}
+}
 function mountAssuntos(){
  const root=section('assuntos');
  if(!root||$('bm303-assuntos-toolbar'))return !!$('bm303-assuntos-toolbar');
  if(!$('topicSearch')||!$('topicArea'))return false;
- const t=toolbar(root,'bm303-assuntos-toolbar','Busca de assuntos'),x=parts(t.id);
- put(x.main,field($('topicSearch'),'Pesquisar assuntos','bm303-search'));
- put(x.main,field($('topicArea'),'Área','bm303-group'));
+ const t=toolbar(root,'bm303-assuntos-toolbar','Filtros de assuntos'),x=parts(t.id);
+ fieldTo(x.main,'topicSearch','Buscar assunto');
+ fieldTo(x.main,'topicArea','Área');
  put(x.main,$('topicCount'));
+ resetButton(x.actions,'bm63TopicReset',()=>{clearSearch('topicSearch');resetSelect('topicArea');$('topicSearch').dispatchEvent(new Event('input',{bubbles:true}));});
  const legacy=own(root,':scope>.controls');
  if(legacy&&legacy.childElementCount)put(x.body,legacy);
  else if(legacy)legacy.hidden=true;
- const empty=own(root,':scope>.bm280-advanced');if(empty)put(x.body,empty);
- if(!x.body.children.length)x.more.remove();
- else activeCounter(x.more);
- x.actions.remove();return true;
+ const old=own(root,':scope>.bm280-advanced');if(old)put(x.options,old);
+ finishFilters(x);return true;
 }
 function mountPdf(){
  const root=section('pdfs');
  if(!root||$('bm303-pdf-toolbar'))return !!$('bm303-pdf-toolbar');
- const search=$('pdfSearch'),select=$('pdfFilter');
- const oldbar=$('bm210PdfToolbar');
+ const search=$('pdfSearch'),select=$('pdfFilter'),oldbar=$('bm210PdfToolbar');
  if(!search||!select||!oldbar)return false;
- const t=toolbar(root,'bm303-pdf-toolbar','Pesquisar e consultar arquivos PDF'),x=parts(t.id);
- // H2 acompanha a barra: o compositor legado reordena filhos do painel com CSS.
- const title=[...root.querySelectorAll('h2')].find(x=>x.textContent.trim()==='PDFs para estudo');
+ const t=toolbar(root,'bm303-pdf-toolbar','Filtros de PDFs'),x=parts(t.id);
+ const title=[...root.querySelectorAll('h2')].find(n=>n.textContent.trim()==='PDFs para estudo');
  if(title)t.prepend(title);
- put(x.main,field(search,'Pesquisar PDF','bm303-search'));
- put(x.main,field(select,'Grupo','bm303-group'));
+ fieldTo(x.main,'pdfSearch','Buscar PDF');
+ fieldTo(x.main,'pdfFilter','Grupo');
  put(x.main,$('pdfCount'));
- // Autorização é acionada exclusivamente pelos botões originais com listeners OAuth.
- for(const id of ['driveConnectV038','bm-pdf-sync-refresh']){
-  const b=$(id);if(b)put(x.actions,b);
- }
- // A ferramenta de Vade Mecum e as verificações continuam acessíveis, mas recolhidas.
- put(x.body,$('pdfAreaNavV036'));
- put(x.body,wrap('pdfHidden'));
- put(x.body,oldbar);
- put(x.body,$('driveDirectV038'));
- put(x.body,$('bm-pdf-sync'));
+ put(x.body,$('pdfAreaNavV036'));fieldTo(x.body,'pdfHidden');
+ resetButton(x.actions,'bm63PdfReset',()=>{clearSearch('pdfSearch');resetSelect('pdfFilter');const h=$('pdfHidden');if(h?.checked){h.checked=false;h.dispatchEvent(new Event('change',{bubbles:true}))}const area=$('pdfAreaNavV036');const all=area&&[...area.querySelectorAll('button')].find(b=>/^(todas|todos)( as áreas| os grupos)?(?:\s*\(\d+\))?$/i.test(b.textContent.trim()));if(all)all.click();$('pdfSearch').dispatchEvent(new Event('input',{bubbles:true}));});
+ // Ações, autenticação, PDF local e estado são opções.
+ for(const id of ['driveConnectV038','bm-pdf-sync-refresh'])put(x.options,$(id));
+ put(x.options,oldbar);put(x.options,$('driveDirectV038'));put(x.options,$('bm-pdf-sync'));
  const controls=own(root,':scope>.controls');
- if(controls&&controls.childElementCount)put(x.body,controls);
- else if(controls)controls.hidden=true;
- const old280=own(root,':scope>.bm280-advanced');if(old280)put(x.body,old280);
- put(x.body,$('v037LocalGuides'));
- const extra=root.querySelector(':scope>p.intro');if(extra)put(x.body,extra);
- x.more.querySelector('summary').textContent='Áreas, PDFs locais e ferramentas';
- activeCounter(x.more);
- return true;
+ if(controls&&controls.childElementCount)put(x.body,controls);else if(controls)controls.hidden=true;
+ const old=own(root,':scope>.bm280-advanced');if(old)put(x.options,old);
+ put(x.options,$('v037LocalGuides'));put(x.options,root.querySelector(':scope>p.intro'));
+ finishFilters(x);return true;
 }
 function mountCards(){
  const root=section('cartoes');
  if(!root||$('bm303-card-toolbar'))return !!$('bm303-card-toolbar');
  if(!$('cardSearch')||!$('bm152Discipline')||!$('bm152Filters'))return false;
- const t=toolbar(root,'bm303-card-toolbar','Busca de flashcards'),x=parts(t.id);
- put(x.main,field($('cardSearch'),'Buscar por ID, conceito ou pergunta','bm303-search'));
- put(x.main,wrap('bm152Discipline'));
+ const t=toolbar(root,'bm303-card-toolbar','Filtros de flashcards'),x=parts(t.id);
+ fieldTo(x.main,'cardSearch','Buscar cartão por ID ou texto');
+ fieldTo(x.main,'bm152Discipline');
+ fieldTo(x.main,'bm281IdOrder');
+ fieldTo(x.main,'bm281LastCards');
  put(x.main,$('cardCount'));
+ // Hierarquia e seleção histórica: filtros, não ferramentas.
  const hierarchy=$('bm152Filters');put(x.body,hierarchy);
- for(const id of ['bm281IdOrder','bm281LastCards']){
-  const n=wrap(id);if(n)put(x.main,n);
+ for(const id of ['cardHidden','cardReviewedOnly','cardRecoveredOnly','bm119ShowInactive'])fieldTo(x.body,id);
+ const reset=$('bm152Reset');if(reset){
+  reset.addEventListener('click',()=>{for(const id of ['cardHidden','bm119ShowInactive']){const n=$(id);if(n)n.checked=false}},true);
+  put(x.actions,reset);
  }
  const original=own(root,':scope>.controls');
- if(original&&original.childElementCount)put(x.body,original);
- else if(original)original.hidden=true;
- const old280=own(root,':scope>.bm280-advanced');if(old280)put(x.body,old280);
- put(x.body,$('bm273Versoes'));
- put(x.body,$('bm186CheckpointPanel'));
- const comparator=$('bm290-button')?.closest('.notice');if(comparator)put(x.body,comparator);
- const intro=own(root,':scope>p.intro');if(intro)put(x.body,intro);
- // Outros filtros de legado permanecem acessíveis no mesmo painel.
- for(const id of ['bm109FiltersCards','bm279CardFilters'])put(x.body,$(id));
- x.more.querySelector('summary').textContent='Assuntos e opções';
- activeCounter(x.more);
- x.actions.remove();
- return true;
+ if(original&&original.childElementCount)put(x.body,original);else if(original)original.hidden=true;
+ const old=own(root,':scope>.bm280-advanced');if(old)put(x.options,old);
+ for(const id of ['bm273Versoes','bm186CheckpointPanel','bm279CardFilters'])put(x.options,$(id));
+ put(x.options,$('bm290-button')?.closest('.notice'));
+ put(x.options,root.querySelector(':scope>p.intro'));
+ const legacy=$('bm109FiltersCards');
+ if(legacy){for(const id of ['cardFilter','cardTopicFilter','cardHidden','cardReviewedOnly','cardRecoveredOnly','bm119ShowInactive']){const n=wrap(id);if(n&&legacy.contains(n))put(x.body,n)}put(x.options,legacy);const summary=legacy.querySelector(':scope>summary');if(summary)summary.textContent='Ajuda sobre cartões';}
+ put(x.options,$('bm281ChronologyHint'));
+ tidyLegacy(root,['bm210CardQuick']);
+ finishFilters(x);return true;
 }
 function mountImages(){
  const root=section('imagens');
  if(!root||$('bm303-image-toolbar'))return !!$('bm303-image-toolbar');
  const bar=$('bm209SyncBar'),search=$('imageSearch'),discipline=$('bm155DisciplinaImagem');
- if(!bar||!search||!discipline||!$('bm155ImageFilters'))return false;
- const t=toolbar(root,'bm303-image-toolbar','Buscar imagens e pranchas'),x=parts(t.id);
- put(x.main,field(search,'Pesquisar imagens','bm303-search'));
- put(x.main,wrap('bm155DisciplinaImagem'));
+ if(!bar||!search||!discipline||!$('bm155ImageFilters')||!$('bm293ImageActions'))return false;
+ const t=toolbar(root,'bm303-image-toolbar','Filtros de imagens'),x=parts(t.id);
+ fieldTo(x.main,'imageSearch','Buscar imagem por ID ou texto');
+ fieldTo(x.main,'bm155DisciplinaImagem');
+ fieldTo(x.main,'imageSortV044','Ordenar imagens');
  put(x.main,$('imageCount'));
- // Antigo botão V300 duplicava o recolhível; não contém dados nem filtros.
  const toggle=$('bm299-image-toggle');if(toggle)toggle.remove();
- const fields=$('bm155ImageFilters');
- fields.classList.remove('bm299-image-expanded');
+ const fields=$('bm155ImageFilters');fields.classList.remove('bm299-image-expanded');
  for(const label of fields.querySelectorAll('.bm299-image-extra'))label.classList.remove('bm299-image-extra');
- put(x.body,bar);
+ put(x.body,fields);
+ for(const id of ['bm155AssuntoGeralImagem','bm155AssuntoEspecificoImagem','bm155SubassuntoImagem','bm197-type-filter','imageFavoriteV055','imageVisibilityV045','imageHidden','bm218-area-filter','bm218-subject-filter','bm218-status-filter','bm084-search'])fieldTo(x.body,id);
+ const reset=$('bm155Reset');if(reset){
+  reset.addEventListener('click',()=>{clearSearch('imageSearch');const h=$('imageHidden');if(h)h.checked=false;resetSelect('bm197-type-filter','todas');},true);
+  put(x.actions,reset);
+ }
+ put(x.options,bar);
+ const atlas=$('bm159AtlasOptions');if(atlas){const management=atlas.querySelector('.bm159AtlasManagement');if(management)put(x.options,management);atlas.hidden=true;}
  const original=own(root,':scope>.controls');
- if(original&&original.childElementCount)put(x.body,original);
- else if(original)original.hidden=true;
- const old280=own(root,':scope>.bm280-advanced');if(old280)put(x.body,old280);
- const help=root.querySelector(':scope>.originalHelp');if(help)put(x.body,help);
- x.more.querySelector('summary').textContent='Assuntos, classificação e opções';
- activeCounter(x.more);x.actions.remove();
- return true;
+ if(original&&original.childElementCount)put(x.body,original);else if(original)original.hidden=true;
+ const old=own(root,':scope>.bm280-advanced');if(old)put(x.options,old);
+ put(x.options,root.querySelector(':scope>.originalHelp'));
+ const legacy=$('bm109FiltersImages');if(legacy){for(const id of ['imageFilter','imageHidden']){const n=wrap(id);if(n&&legacy.contains(n))put(x.body,n)}put(x.options,legacy);const summary=legacy.querySelector(':scope>summary');if(summary)summary.textContent='Ajuda sobre imagens';}
+ tidyLegacy(root,['bm293ImageSearchRow','bm159AtlasOptions']);
+ finishFilters(x);return true;
 }
 function mountLacunas(){
  const root=$('lacunas'),main=document.querySelector('body>main');
