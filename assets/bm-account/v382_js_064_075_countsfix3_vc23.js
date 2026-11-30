@@ -114,6 +114,12 @@ const CATS=[
  {id:'legislacao',label:'Legislação',area:'Legislação',groups:['LEGISLACAO']},
  {id:'informatica',label:'Informática',area:'Informática',groups:['INFORMATICA']}
 ];
+// Taxonomia de navegação, independente dos campos persistidos do cartão.
+CATS.push(...[{"id":"mecanica_estrutural","label":"Mecânica, resistência dos materiais e análise estrutural","area":"Engenharia Civil","groups":[]},{"id":"concreto_estrutural","label":"Estruturas de concreto armado e protendido","area":"Engenharia Civil","groups":[]},{"id":"pontes","label":"Pontes e obras de arte especiais","area":"Engenharia Civil","groups":[]},{"id":"topografia","label":"Topografia e geodésia","area":"Engenharia Civil","groups":[]},{"id":"instalacoes_hidrossanitarias","label":"Instalações prediais hidrossanitárias","area":"Engenharia Civil","groups":[]},{"id":"instalacoes_eletricas","label":"Instalações elétricas e iluminação","area":"Engenharia Civil","groups":[]},{"id":"ambiental","label":"Engenharia ambiental e resíduos","area":"Engenharia Civil","groups":[]},{"id":"incendio","label":"Segurança contra incêndio","area":"Engenharia Civil","groups":[]},{"id":"port_gramatica","label":"Gramática e norma-padrão","area":"Português","groups":[]},{"id":"math_financeira","label":"Matemática financeira","area":"Matemática","groups":[]},{"id":"math_estatistica","label":"Estatística e probabilidade","area":"Matemática","groups":[]},{"id":"math_logica","label":"Raciocínio lógico","area":"Matemática","groups":[]},{"id":"leg_constitucional","label":"Direito Constitucional","area":"Legislação","groups":[]},{"id":"leg_administrativo","label":"Direito Administrativo e servidores","area":"Legislação","groups":[]},{"id":"leg_etica","label":"Ética profissional — Confea","area":"Legislação","groups":[]},{"id":"leg_urbanistico","label":"Legislação urbanística e fundiária","area":"Legislação","groups":[]},{"id":"leg_ambiental","label":"Legislação ambiental","area":"Legislação","groups":[]},{"id":"leg_licitacoes","label":"Licitações e contratos","area":"Legislação","groups":[]},{"id":"leg_local","label":"Legislação estadual e municipal","area":"Legislação","groups":[]},{"id":"leg_saneamento","label":"Regulação de saneamento","area":"Legislação","groups":[]},{"id":"leg_outras","label":"Outras leis gerais e garantias","area":"Legislação","groups":[]},{"id":"sem_classificacao","label":"Assuntos a classificar","area":"Outros","groups":[]}]);
+const labelUpdates={estruturas:'Estruturas de aço, madeira e sistemas estruturais',rodovias:'Rodovias, pavimentação e terraplenagem',edificacoes:'Edificações, construção e desempenho',seguranca:'Segurança do trabalho',eng_outros:'Engenharia Civil — assuntos a classificar',matematica:'Matemática geral',legislacao:'Legislação — classificação geral',portugues:'Português — outros assuntos'};
+for(const c of CATS)if(labelUpdates[c.id])c.label=labelUpdates[c.id];
+const order=['mecanica_estrutural','concreto_estrutural','estruturas','pontes','geotecnia','materiais','edificacoes','instalacoes_hidrossanitarias','instalacoes_eletricas','hidraulica','rodovias','topografia','planejamento','seguranca','incendio','ambiental','eng_outros','port_gramatica','portugues','matematica','math_logica','math_estatistica','math_financeira','leg_constitucional','leg_administrativo','leg_licitacoes','leg_etica','leg_urbanistico','leg_ambiental','leg_saneamento','leg_local','leg_outras','legislacao','informatica','sem_classificacao'];
+CATS.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
 const BY_GROUP=new Map(CATS.flatMap(c=>c.groups.map(g=>[g,c])));
 // Classificação editorial da lista real de 1.216 cartões legados ENG_GERAL,
 // derivada de seus 217 assuntos cadastrados. Não modifica o cadastro.
@@ -360,13 +366,50 @@ const LEGACY_SUBJECT_GROUPS={
  LEGACY_SUBJECT_GROUPS.seguranca.push(...["NR-17 Geral","NR-17 Anexo I","NR-6 — Equipamento de Proteção Individual","NR-6 — Proteção Respiratória","NR-7 — PCMSO","NR-1 × NR-9 × NR-7","NR-4 × NR-5 × NR-7 — CIPA × SESMT","NR-8","NR-17 Anexo II","NR-17 — Organização","NR-17 — Mapa"]);
  const LEGACY_BY_SUBJECT=new Map(Object.entries(LEGACY_SUBJECT_GROUPS).flatMap(([category,subjects])=>subjects.map(subject=>[normalize(subject),category])));
 const CAT_BY_ID=new Map(CATS.map(c=>[c.id,c]));
+function classifyTopic({group='',discipline='',subject='',provisional=false}={},legacy='',legal=''){
+ const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const g=norm(group),d=norm(discipline),s=norm(subject);
+ if(provisional||g==='legislacao'||/legislacao|direito/.test(d))return legal||'legislacao';
+ if(g==='portugues'||/portugues/.test(d))return /ortografia|fonologia|morfologia|sintaxe|concordancia|regencia|crase|pontuacao|gramatica|pronome|verbo|formacao de palavras|acentuacao|classe de palavras|colocacao pronominal|semantica/.test(s)?'port_gramatica':'portugues';
+ if(g==='matematica'||/matematica|estatistica|raciocinio logico/.test(d)){
+  if(/financeira|juros|desconto|capitalizacao|amortizacao/.test(d+' '+s))return 'math_financeira';
+  if(/estatistica|probabilidade|teste de hipoteses|distribuicao normal/.test(d+' '+s))return 'math_estatistica';
+  if(/logica|proposico|silogismo|tabela verdade/.test(d+' '+s))return 'math_logica';
+  return 'matematica';
+ }
+ if(g==='informatica'||/informatica/.test(d))return 'informatica';
+ const eng=g.startsWith('eng_')||/engenharia|estrutur|geotecnia|materiais|saneamento|hidraul|rodovia|paviment|topografia|seguranca|planejamento|edificac|instalac|terraplen|patologia|projetos e industrializacao/.test(d);
+ if(!eng)return 'sem_classificacao';
+ // Regras específicas precedem grupos legados amplos; não usar o verso como classificação.
+ if(/seguranca contra incendio|protecao ativa x passiva|saidas de emergencia|hidrantes|sprinklers/.test(s)||/seguranca contra incendio/.test(d))return 'incendio';
+ if(/^nr[- ]?\d|seguranca do trabalho|equipamentos de protecao individual|ergonomia|instalacoes eletricas — seguranca/.test(s))return 'seguranca';
+ if(/ponte[s]?|viaduto[s]?|obras de arte especiais|carga movel/.test(s))return 'pontes';
+ if(/instalac[oõ]es (prediais de agua|prediais de esgoto|hidrossanitarias|sanitarias|hidraulicas)|esgoto predial|agua fria predial|agua quente predial/.test(s))return 'instalacoes_hidrossanitarias';
+ if(/instalacoes eletricas|aterramento|fotometria|iluminacao|nbr 5410/.test(s))return 'instalacoes_eletricas';
+ if(/topografia|rumos quadrantes|azimute|geodesia|altimetria|planimetria/.test(s)||/topografia/.test(d)||g==='eng_topografia')return 'topografia';
+ if(/aterros sanitarios|licenciamento ambiental|meio ambiente|residuos solidos|residuos e entulho/.test(s)||g==='eng_ambiental')return 'ambiental';
+ if(/resistencia dos materiais|estatica(?!.*fundacoes)|mecanica das estruturas|analise estrutural|trelica|porticos|linha elastica|equilibrio|matriz de rigidez|isostaticidade|esforcos internos|hiperestatic|viga gerber|acoes estruturais|combinacoes de acoes|momento e tensao|tabelas de flechas|elasticidade|equacao diferencial da viga/.test(s)&&! /concreto armado|estatica \/ fundacoes/.test(s))return 'mecanica_estrutural';
+ if(/concreto armado|concreto protendido|estruturas de concreto|dominios de deformacao|lajes e charneiras|lajes e esforcos|lajes e apoios|lajes e distribuicao|alvenaria estrutural/.test(s)||g==='eng_estruturas_concreto')return 'concreto_estrutural';
+ if(/acessibilidade|nbr 9050|planejamento urbano|impermeabilizacao|revestimentos ceramicos/.test(s))return 'edificacoes';
+ if(legacy&&legacy!=='eng_outros')return legacy;
+ if(/geotecnia|fundacoes|mecanica dos solos|taludes|contencoes|sondagem|spt|percolacao|empuxo|solos|nbr 6122/.test(s+' '+d))return 'geotecnia';
+ if(/rodovia|paviment|terraplen|projeto geometrico|curva circular|curva com espirais/.test(s+' '+d))return 'rodovias';
+ if(/hidraul|hidrolog|saneamento|eta\b|ete\b|escoamento|mecanica dos fluidos|redes coletoras|tratamento de agua/.test(s+' '+d))return 'hidraulica';
+ if(/materiais|agregados|cimento|argamassa|tecnologia do concreto|ensaios de concreto/.test(s+' '+d))return 'materiais';
+ if(/orcamento|planejamento de obras|gestao de obras|avaliacao imob|avaliacao de imoveis|cronograma|licitacao de obras/.test(s+' '+d))return 'planejamento';
+ if(/seguranca do trabalho/.test(d)||g==='eng_seguranca')return 'seguranca';
+ if(/patologia|edificac|projetos e industrializacao|desempenho|sistemas construtivos/.test(s+' '+d))return 'edificacoes';
+ if(/estrutur/.test(d))return 'estruturas';
+ return 'eng_outros';
+}
 function category(value,subjectOverride){
- const data=value&&typeof value==='object'?value:null;
- const group=data?(data.provisional?'LEGISLACAO':data.group):value;
- const subject=subjectOverride??(data?(data.provisional?'Ijuí — legislação FUNDATEC':data.subject):'');
- if(group==='ENG_GERAL'&&normalize(data?.discipline)==='estatistica')return CAT_BY_ID.get('matematica');
- if(group==='ENG_GERAL')return CAT_BY_ID.get(LEGACY_BY_SUBJECT.get(normalize(subject))||'eng_outros');
- return BY_GROUP.get(group)||(String(group||'').startsWith('ENG_')?CAT_BY_ID.get('eng_outros'):CAT_BY_ID.get('informatica'));
+ const data=value&&typeof value==='object'?value:{group:value,subject:subjectOverride||''};
+ const group=data.provisional?'LEGISLACAO':data.group;
+ const subject=subjectOverride??data.subject;
+ const legacy=LEGACY_BY_SUBJECT.get(normalize(subject))||BY_GROUP.get(group)?.id||'';
+ const legal=window.BM225LegalTaxonomy?.general(data);
+ const id=classifyTopic({...data,group,subject},legacy,legal);
+ return CAT_BY_ID.get(id)||CAT_BY_ID.get('sem_classificacao');
 }
 const subject=c=>c.provisional?'Ijuí — legislação FUNDATEC':(c.subject||'Outros');
 let general='all';
@@ -393,6 +436,7 @@ function chooseGeneral(id,goCards){
 }
 window.BM128General=Object.freeze({
  classificationOf:entry=>category(entry).id,
+ areaOf:entry=>category(entry).area,
 
  matches(c){
   const q=$('cardSearch')?.value.trim()||'';
@@ -410,19 +454,27 @@ function renderGeneralTopics(){
  const q=normalize(input.value.trim()),chosen=area.value;
  const valid=visibleCards();
  const lookup=new Map();
- const totals=new Map();
+ const totals=new Map(),topicCategories=new Map();
  for(const c of valid){
   const g=c.provisional?'LEGISLACAO':c.group;
   const cat=category(c).id, k=g+'|'+subject(c);
   totals.set(cat,(totals.get(cat)||0)+1);
+  if(!topicCategories.has(k))topicCategories.set(k,new Map());
+  const counts=topicCategories.get(k);counts.set(cat,(counts.get(cat)||0)+1);
   if(q && normalize([c.front,c.back,c.expl,c.id,c.subject,c.sub].filter(Boolean).join(' ')).includes(q))lookup.set(k,true);
  }
+ // Contagens e filtros usam a mesma classificação dos cartões, não o grupo legado.
+ const byArea=new Map();for(const cat of CATS){const n=totals.get(cat.id)||0;byArea.set(cat.area,(byArea.get(cat.area)||0)+n)}
+ const areaNames=[...new Set(CATS.map(c=>c.area))];
+ const selection=areaNames.includes(chosen)?chosen:'all';
+ area.replaceChildren(new Option('Todas as áreas','all'),...areaNames.filter(a=>byArea.get(a)||a===selection).map(a=>new Option(a,a)));area.value=selection;
+ const areaRoot=$('areaRows');if(areaRoot){areaRoot.replaceChildren();for(const a of areaNames.filter(a=>byArea.get(a))){const b=el('button','topicCard');b.type='button';b.append(el('strong','',a),el('small','',(byArea.get(a)||0)+' cartões'));b.classList.toggle('v036-area-active',selection===a);b.onclick=()=>{area.value=selection===a?'all':a;topicRender()};areaRoot.append(b)}}
  root.replaceChildren();
  let shown=0;
  const hasCategoryWord=c=>q && normalize(c.label+' '+c.area).includes(q);
  for(const cat of CATS){
   if(chosen!=='all'&&cat.area!==chosen)continue;
-  const all=topicRows.filter(t=>category(t.group,t.subject).id===cat.id);
+  const all=topicRows.flatMap(t=>{const counts=topicCategories.get(t.group+'|'+t.subject);if(counts)return counts.has(cat.id)?[{...t,count:counts.get(cat.id)}]:[];return category(t.group,t.subject).id===cat.id?[t]:[]});
   if(!all.length)continue;
   const hitAll=hasCategoryWord(cat);
   const results=all.filter(t=>!q||hitAll||
@@ -529,7 +581,8 @@ setupCardFilter();
 const originalOpen=window.BancoMestreV034?.openTopic;
 if(originalOpen)window.BancoMestreV034.openTopic=async function(t){
  const s=$('bm128CardGeneral');
- const label=category(t.group,t.subject).id;
+ const sample=visibleCards().find(c=>c.group===t.group&&subject(c)===t.subject);
+ const label=category(sample||t.group,t.subject).id;
  general=label;if(s)s.value=general;
  return originalOpen(t);
 };
@@ -881,34 +934,13 @@ const DISC=[
  {id:'info',label:'Informática'},
  {id:'outros',label:'Sem disciplina identificada'}
 ];
-const CAT=[...(window.BM128General?.categories||[]),...(window.BM225LegalTaxonomy?.categories||[]),{id:'sem_classificacao',label:'Assunto geral não classificado'}];
+const CAT=window.BM128General?.categories||[{id:'sem_classificacao',label:'Assuntos a classificar'}];
 const state={disc:'all',general:'all',subject:'all',sub:'all'};
 let lastLegacy=byId('bm128CardGeneral')?.value||'all';
 function subject(c){return String(c.subject||'').trim()||'Assunto não cadastrado'}
 function sub(c){return String(c.sub||'').trim()||'Sem subassunto informado'}
-function area(c){
- // V243: três cartões de testes de hipóteses pertencem a Estatística,
- // embora tenham sido armazenados no grupo legado ENG_GERAL.
- if(norm(c.discipline)==='estatistica')return 'math';
- const g=String(c.group||'');
- if(c.provisional||g==='LEGISLACAO')return 'leg';
- if(g==='MATEMATICA')return 'math';
- if(g==='PORTUGUES')return 'port';
- if(g==='INFORMATICA')return 'info';
- if(g==='ENG_GERAL'||g.startsWith('ENG_'))return 'eng';
- const d=norm(c.discipline);
- if(/engenharia|estrutura|geotecnia|materiais|saneamento|seguranca|planejamento|topografia/.test(d))return'eng';
- if(/legislacao|direito/.test(d))return'leg';
- if(/matematica|estatistica/.test(d))return'math';
- if(/portugues/.test(d))return'port';
- return'outros';
-}
-function general(c){
- const law=window.BM225LegalTaxonomy?.general(c);
- if(law)return law;
- if(area(c)==='outros')return 'sem_classificacao';
- return window.BM128General?.classificationOf?.(c)||'sem_classificacao';
-}
+function area(c){const a=window.BM128General?.areaOf(c);return ({'Engenharia Civil':'eng','Português':'port','Matemática':'math','Legislação':'leg','Informática':'info'})[a]||'outros'}
+function general(c){return window.BM128General?.classificationOf?.(c)||'sem_classificacao'}
 function exact(){return /^(?:CARD-\d{4,}|IJUI-[A-Za-z0-9_-]+|PROP-IJUI-\d+|TRT0[12]-C\d{3})$/i.test(byId('cardSearch')?.value.trim()||'')}
 function matches(c){
  if(exact()||(typeof focusGroup!=='undefined'&&focusGroup))return true;
