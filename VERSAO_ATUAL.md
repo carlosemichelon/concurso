@@ -1,3 +1,7 @@
+## V454 — correção de ordenação de cartões recentes (01/12/2026)
+
+A opção Mais recentes considera a ordem dos lotes editoriais já integrados no catálogo privado validado, inclusive evoluções de IDs existentes sem data explícita. A ordenação exclusiva por data registrada permanece disponível. Metadado de apresentação calculado por sessão; nenhum cartão, arquivo privado, data histórica, SRS, OAuth ou validação de integridade alterado. Teste local de ordenação e regressão; exibição autenticada não homologada.
+
 ## V452 — compatibilidade de grifos editoriais legados (27/11/2026)
 
 Validador de transição aceita somente metadados editoriais legados com correspondência textual e paleta confirmadas; mantém verificação de identidade, hashes e SRS. Leitor aplica grifos no conteúdo atual, sem duplicação, e permite consultar os módulos históricos já existentes de forma recolhida. Projeção privada e conteúdo do Drive não alterados. Testes locais de transição e apresentação; validação autenticada em produção depende da publicação e da sessão individual.

@@ -1,6 +1,6 @@
 // Single browser account context for the original portal. Existing Drive formats.
 // No IDs of a particular student, no alternate data store, no persisted OAuth.
-import {readBrowserSnapshot,scope as readScope,individualAclFields,individualRootPolicy,sameIndividualPolicy,individualMemberFile} from './browser-drive-v436.mjs?v=rollback-sealed-1';
+import {readBrowserSnapshot,scope as readScope,individualAclFields,individualRootPolicy,sameIndividualPolicy,individualMemberFile} from './browser-drive-v436.mjs?v=rollback-sealed-1-recent-1';
 import {browserByteCache,verifiedCacheKey,cachedVerifiedBytes,rememberVerifiedBytes,hashBytes} from './verified-cache-v436.mjs?v=3';
 export {browserByteCache};
 import {grifosCore,grifosMaster} from './browser-grifos-core.mjs';

@@ -79,6 +79,19 @@ export function verifyEditorialOnlyUpdate(wrapper,view,previous,previousView){
  if(!changed.length||new Set(batchIds).size!==batchIds.length||!eq([...changed].sort(),[...batchIds].sort()))fail();
  return true;
 }
+// Presentation chronology, derived only from the verified catalogue's own integration log.
+// No fabricated dates, card rewrites, review events or cross-account storage.
+export function integrationOrder(batches,records){
+ const valid=new Set(records.map(c=>c.id)),rank=Object.create(null);
+ if(!Array.isArray(batches))return rank;
+ batches.forEach((batch,i)=>{
+  if(!batch||typeof batch.id!=='string')return;
+  const ids=batch.editorial_ids??batch.ids;
+  if(!Array.isArray(ids))return;
+  for(const id of ids)if(valid.has(id))rank[id]=i+1;
+ });
+ return rank;
+}
 export function verifyRecoverySnapshot(wrapper,view,editorialProof=false){
  const r=wrapper?.recovery,p=wrapper?.private_snapshot,n=wrapper?.counts,ref=r?.editorial_view;
  const ensure=(ok,message)=>{if(!ok)throw Error('Recuperação privada: '+message)};
@@ -129,7 +142,7 @@ export function verifyRecoverySnapshot(wrapper,view,editorialProof=false){
  ensure(Array.isArray(p.srs)&&p.srs.length===p.counts?.srs_records&&p.srs.length===n.historical_srs&&new Set(p.srs.map(x=>x.id)).size===p.srs.length&&p.srs.every(x=>old.has(x.id)),'histórico SRS inválido');
  const srs=p.srs.filter(x=>matched.has(x.id));
  ensure(srs.filter(x=>x.next_review).length===n.verified_historical_due,'vencimentos históricos divergentes');
- return {version:wrapper.version,viewVersion:view.version,privateVersion:p.version,records:visible,scope:'private-recovery',srs,srsComplete:false,updated:wrapper.updated||''};
+ return {version:wrapper.version,viewVersion:view.version,privateVersion:p.version,records:visible,recentIntegrationOrder:integrationOrder(view.integrated_batches,visible),scope:'private-recovery',srs,srsComplete:false,updated:wrapper.updated||''};
 }
 // A published checkpoint is authorized by the current private pointer, not by
 // a version number in the portal. Historical comparison remains mandatory for
@@ -294,12 +307,12 @@ export async function readBrowserSnapshot({token,source,fetcher=fetch,signal,edi
   if(pointer||(folderId&&!editorialPreview)||data.migration_status!=='editorial-candidate-only'||data.version!=='VC52'||data.source?.git_blob!=='f8ec08f96a17c990371b31f0db200863fccd1c6e')throw Error('Candidato editorial não pode ser usado como base vigente.');
   const records=verifyRecords(data.cards);
   if(records.length!==1460||records.some(c=>c.active!==true)||data.counts?.cards!==records.length||data.counts?.active!==records.length)throw Error('Contagem do candidato VC52 divergente.');
-  return {version:data.version,records,scope:'editorial-candidate-only',sourceName:meta.name,cacheHit};
+  return {version:data.version,records,recentIntegrationOrder:integrationOrder(data.integrated_batches,records),scope:'editorial-candidate-only',sourceName:meta.name,cacheHit};
  }
  if(data?.format!=='BancoMestrePrivadoV159'||data.schema_version!==1||typeof data.version!=='string'||!data.version)throw Error('Formato privado ainda não homologado. Nenhum catálogo público será usado.');
  const records=verifyRecords(data.cards);
  if(data.counts?.cards!==records.length||pointer&&pointer.cards!==records.length)throw Error('Contagem de cartões divergente.');
- return {version:data.version,records,scope:'snapshot-only',sourceName:meta.name,cacheHit,srs:Array.isArray(data.srs)?data.srs:null,updated:typeof data.updated==='string'?data.updated:''};
+ return {version:data.version,records,recentIntegrationOrder:integrationOrder(data.integrated_batches,records),scope:'snapshot-only',sourceName:meta.name,cacheHit,srs:Array.isArray(data.srs)?data.srs:null,updated:typeof data.updated==='string'?data.updated:''};
  };
  try{return await resolveData(data,meta,cacheHit)}catch(error){
   // Only an explicitly sealed predecessor from the same verified pointer is eligible.

@@ -627,7 +627,8 @@ function field(id,title,choices,selected){
 const ordering=field('bm281IdOrder','Ordenar cartões',[
  ['desc','ID decrescente'],
  ['asc','ID crescente'],
- ['recent','Mais recentes (data registrada)'],
+ ['recent','Mais recentes'],
+ ['date','Data registrada (sem ordem de integração)'],
  ['original','Ordem original do catálogo']
 ],'desc');
 const recent=field('bm281LastCards','Quantidade',[
@@ -642,7 +643,7 @@ if(search&&search.parentElement===toolbar)search.after(ordering.wrap,recent.wrap
 else toolbar.prepend(ordering.wrap,recent.wrap);
 const hint=document.createElement('small');hint.id='bm281ChronologyHint';
 hint.className='bm279-recent-note';
-hint.textContent='Mais recentes: última data registrada de edição ou vínculo, sem usar datas de revisão. Sem data, ao final; empates por ID decrescente. A quantidade considera os filtros e a ordem escolhida.';
+hint.textContent='Mais recentes: últimos lotes integrados do catálogo, do mais novo ao mais antigo; dentro do lote e fora dos lotes, usar data registrada de edição/criação/vínculo e ID decrescente. Datas não registradas não são inventadas. Para ordenar exclusivamente por data, use Data registrada. Revisões SRS não entram na ordenação.';
 ordering.select.title=hint.textContent;
 toolbar.append(hint);
 const num=id=>{const m=/^CARD-(\d{4,12})$/.exec(String(id||''));return m?Number(m[1]):null};
@@ -673,9 +674,11 @@ function dateKey(c){
 }
 function compare(a,b){
  const mode=ordering.select.value;
- if(mode==='recent'){
+ if(mode==='recent'||mode==='date'){
+  const ar=Number.isSafeInteger(a?.bm_recent_integration_order)&&a.bm_recent_integration_order>0?a.bm_recent_integration_order:0;
+  const br=Number.isSafeInteger(b?.bm_recent_integration_order)&&b.bm_recent_integration_order>0?b.bm_recent_integration_order:0;
   const ad=dateKey(a),bd=dateKey(b);
-  return (ad===bd?0:ad>bd?-1:1)||compareId(a,b);
+  return (mode==='recent'?br-ar:0)||(ad===bd?0:ad>bd?-1:1)||compareId(a,b);
  }
  if(mode==='original')return 0;
  return compareId(a,b,mode==='asc');
