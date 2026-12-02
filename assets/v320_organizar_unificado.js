@@ -61,8 +61,8 @@ function install(){
   ':host([data-bm320-organizar="execucao"]) #backup{display:block!important}',
   '#bm320-organizar-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px;padding:5px;border:1px solid #d6e4e1;border-radius:9px;background:#edf4f3}',
   '#bm320-organizar-nav[hidden]{display:none!important}',
-  '#bm320-organizar-nav button{min-width:0;min-height:44px;white-space:normal;font-size:12px;line-height:1.3;padding:8px;border:1px solid #c4d7d8;border-radius:7px;background:#fff;color:#28565d;font-weight:700}',
-  '#bm320-organizar-nav button[aria-selected="true"]{background:#e2f1ec;border-color:#388f84;color:#0e6258;box-shadow:inset 0 -2px #388f84}',
+  '#bm320-organizar-nav button{min-width:0;min-height:44px;white-space:normal;font-size:12px;line-height:1.3;padding:8px;border:1px solid #cbd9e2;border-radius:7px;background:#fff;color:#20587b;font-weight:700}',
+  '#bm320-organizar-nav button[aria-selected="true"],#bm320-organizar-nav button.active,#bm320-organizar-nav button[aria-selected="true"]:hover{background:#14547e!important;border-color:#14547e!important;color:#fff!important;font-weight:800!important;box-shadow:inset 0 -3px 0 #0b3856!important}',
   '#bm320-organizar-nav button:focus-visible{outline:3px solid #e6ad44;outline-offset:2px}',
   '@media(max-width:560px){#bm320-organizar-nav{gap:4px;margin-bottom:8px;padding:4px}#bm320-organizar-nav button{font-size:11px;min-height:46px;padding:7px 5px}}'
  ].join('\n');

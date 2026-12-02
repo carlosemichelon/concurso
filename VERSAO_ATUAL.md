@@ -1,3 +1,7 @@
+## VS68 — Leitor em abas limpas, tabelas editoriais, contraste Organizar e performance (02/12/2026)
+
+Leitor compartilhado consolidado (`v417_shared_reader.js` + `v349_shared_reader.css`) organizado em quatro abas limpas (Resposta, Aplicação & Regras, Macete & Fontes e 11 Módulos & Histórico) com suporte completo a `editorial.tables` (múltiplas tabelas deduplicadas) e `editorial.table`; contraste de aba selecionada unificado em `#bm320-organizar-nav`; otimizações de performance (MutationObserver sob demanda para mídias privadas, caminho rápido sem grifos em `marked()`, `decoding="async"` e `contain: layout style`). Sem alterar dados privados, catálogo, SRS ou OAuth.
+
 ## VS67 — Calendário: navegação e seleção (02/12/2026)
 
 Setas Anterior e Próximo adjacentes; Hoje separado; modos Dia/Semana/Mês com classe ativa e aria-pressed sincronizados no renderizador existente; realce da navegação do Controle de Estudos. Sem alterar dados privados, catálogo, SRS, autenticação ou cálculos de calendário. Validação estática; teste autenticado e implantação efetiva a confirmar.
