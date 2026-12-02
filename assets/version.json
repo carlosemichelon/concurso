@@ -6077,10 +6077,10 @@
   },
   "component_versions": {
     "site": {
-      "version": "VS68",
+      "version": "VS69",
       "technical_version": "V454",
       "home": "index.html",
-      "maintenance_revision": "reader-tabs-tables-1"
+      "maintenance_revision": "card-window-bold-1"
     },
     "cards": {
       "version": "VC52",
@@ -7603,7 +7603,7 @@
     "private_content_exported": false,
     "rollback": "VC51"
   },
-  "site_version": "VS68",
+  "site_version": "VS69",
   "release_v434": {
     "scope": "V434 / VS43 — 26/11/2026: consolida janelas compactas, painéis de estudo e lacunas alinhados, contagem de imagens indexadas, consultas compartilhadas e cache IndexedDB opcional com revalidação remota. Login, logout, proteção de Redação, catálogo VC52 e histórico SRS preservados. Homologação real e conciliação integral do SRS pendentes.",
     "previous": "V433/VS42",
@@ -7797,5 +7797,12 @@
     "technical_version": "V454",
     "rollback": "6b8d1f98dd8f17ca8af64d31524781dd73547b49",
     "validation": "Sintaxe JS/CSS, contrato de manifesto e testes locais do leitor conferidos; navegador autenticado e entrega Pages a verificar."
+  },
+  "release_vs69": {
+    "scope": "Janela de estudo #bmCardPeekV050 ampliada no desktop (1600px x 100dvh-16px, modo dividido 1.35fr/0.85fr) e negrito didático mark.error (font-weight:800) garantido. Sem alterar dados privados, catálogo, SRS ou OAuth.",
+    "previous": "VS68",
+    "technical_version": "V454",
+    "rollback": "eae760e52dda518c3e2a749e1c3d69655ed02c6c",
+    "validation": "Contrato de manifesto e testes unitários conferidos; navegador autenticado e entrega Pages a verificar."
   }
 }

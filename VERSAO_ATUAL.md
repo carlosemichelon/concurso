@@ -1,3 +1,7 @@
+## VS69 — Janela de cartão ampliada e negrito didático garantido (02/12/2026)
+
+Janela de estudo `#bmCardPeekV050` ampliada no desktop (`width: min(1600px, calc(100vw - 16px))`, `height: calc(100dvh - 16px)` sem teto de 1020px) e proporção do modo dividido ajustada (`1.35fr` leitura × `0.85fr` painel discursivo) para melhor visualização de tabelas e SVGs; regra explícita `#bmCardPeekV050 .bm349-reading mark.error{font-weight:800!important}` para negritos didáticos de erro real. Sem alterar dados privados, catálogo, SRS ou OAuth.
+
 ## VS68 — Leitor em abas limpas, tabelas editoriais, contraste Organizar e performance (02/12/2026)
 
 Leitor compartilhado consolidado (`v417_shared_reader.js` + `v349_shared_reader.css`) organizado em quatro abas limpas (Resposta, Aplicação & Regras, Macete & Fontes e 11 Módulos & Histórico) com suporte completo a `editorial.tables` (múltiplas tabelas deduplicadas) e `editorial.table`; contraste de aba selecionada unificado em `#bm320-organizar-nav`; otimizações de performance (MutationObserver sob demanda para mídias privadas, caminho rápido sem grifos em `marked()`, `decoding="async"` e `contain: layout style`). Sem alterar dados privados, catálogo, SRS ou OAuth.
