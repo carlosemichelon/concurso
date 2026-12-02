@@ -1,3 +1,7 @@
+## VS70 — Grifos sem erro com peso normal e negrito exclusivo para erro real (02/12/2026)
+
+Ajustado o peso tipográfico de grifos comuns no leitor (`.bm349-reading mark` de `font-weight: 500` para `400`, reforçado em `#bmCardPeekV050 .bm349-reading mark{font-weight:400!important}`), preservando `mark.error{font-weight:800!important}` exclusivamente para termos ligados a erro real documentado. Sem alterar catálogo público, SRS ou OAuth.
+
 ## VS69 — Janela de cartão ampliada e negrito didático garantido (02/12/2026)
 
 Janela de estudo `#bmCardPeekV050` ampliada no desktop (`width: min(1600px, calc(100vw - 16px))`, `height: calc(100dvh - 16px)` sem teto de 1020px) e proporção do modo dividido ajustada (`1.35fr` leitura × `0.85fr` painel discursivo) para melhor visualização de tabelas e SVGs; regra explícita `#bmCardPeekV050 .bm349-reading mark.error{font-weight:800!important}` para negritos didáticos de erro real. Sem alterar dados privados, catálogo, SRS ou OAuth.
