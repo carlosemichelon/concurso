@@ -178,7 +178,7 @@ const mount=async()=>{
   await new Promise((resolve,reject)=>{
    if(typeof window.BM240ControlInit==='function')return resolve();
    const script=document.createElement('script');
-   script.src='assets/v415_controle_app.js?v=session-planning-2';
+   script.src='assets/v415_controle_app.js?v=vs67-calendar-selection-1';
    script.onload=resolve;script.onerror=()=>reject(Error('Módulo de estudos não carregou'));
    document.head.append(script);
   });
@@ -196,6 +196,32 @@ const mount=async()=>{
   installMobileRegisterCollapse(root);
   window.BancoMestreIconsV096?.refresh?.();
   document.dispatchEvent(new CustomEvent('bm240-study-mounted'));
+  // VS67 — UI-only: adjacent previous/next buttons, separate period selector.
+  const previous=root.getElementById('calPrev'),next=root.getElementById('calNext'),todayButton=root.getElementById('calToday'),title=root.getElementById('calTitle');
+  const modeButtons=[...root.querySelectorAll('[data-cal-mode]')];
+  const toolbar=previous?.closest('.actions');
+  if(toolbar&&next&&todayButton&&title&&modeButtons.length===3){
+   const arrows=document.createElement('span');arrows.className='bm67-calendar-arrows';arrows.setAttribute('role','group');arrows.setAttribute('aria-label','Navegar no calendário');
+   previous.textContent='‹';previous.title='Anterior';previous.setAttribute('aria-label','Anterior');
+   next.textContent='›';next.title='Próximo';next.setAttribute('aria-label','Próximo');
+   arrows.append(previous,next);
+   const modes=document.createElement('span');modes.className='bm67-calendar-modes';modes.setAttribute('role','group');modes.setAttribute('aria-label','Período de visualização');modes.append(...modeButtons);
+   toolbar.classList.add('bm67-calendar-toolbar');toolbar.replaceChildren(arrows,todayButton,title,modes);
+   const calendarStyle=document.createElement('style');calendarStyle.id='bm67-calendar-selection';
+   calendarStyle.textContent=`
+    :host #calendarioControle>.panel>.actions.bm67-calendar-toolbar{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:7px!important}
+    :host #calendarioControle .bm67-calendar-arrows,:host #calendarioControle .bm67-calendar-modes{display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;gap:3px!important;white-space:nowrap!important}
+    :host #calendarioControle .bm67-calendar-arrows>button{min-width:34px!important;width:34px!important;min-height:34px!important;padding:0!important;font-size:22px!important;line-height:1!important;border-radius:5px!important}
+    :host #calendarioControle .bm67-calendar-modes>button{min-width:48px!important;border-radius:5px!important;min-height:34px!important}
+    :host #calendarioControle #calTitle{min-width:0!important;flex:1 1 auto!important;text-align:center!important;margin:0!important;white-space:normal!important}
+    :host #calendarioControle .bm67-calendar-modes>button[aria-pressed="true"],:host #calendarioControle .bm67-calendar-modes>button.active,
+    :host #bm252-main-nav button[aria-selected="true"],:host #bm252-main-nav button.active,
+    :host #bm252-module-nav button[aria-current="page"],:host #bm252-module-nav button.active,
+    :host main .subtabs button.active,:host main .subtabs button[aria-pressed="true"]{background:#176ea5!important;color:#fff!important;border-color:#176ea5!important;font-weight:700!important}
+    :host #calendarioControle .bm67-calendar-toolbar button:focus-visible{outline:2px solid #0d5786!important;outline-offset:2px!important}
+    @media(max-width:560px){:host #calendarioControle .bm67-calendar-modes{margin-left:0!important}:host #calendarioControle #calTitle{flex:1 1 100px!important;text-align:left!important}}
+   `;root.append(calendarStyle);
+  }
  }catch(e){
   delete host.dataset.bm240Loading;host.removeAttribute('aria-busy');root.replaceChildren(loading);loading.textContent='Não foi possível carregar o Controle de Estudos: '+e.message;
   loading.setAttribute('role','alert');console.error('V240 Controle:',e);

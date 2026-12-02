@@ -1,3 +1,7 @@
+## VS67 — Calendário: navegação e seleção (02/12/2026)
+
+Setas Anterior e Próximo adjacentes; Hoje separado; modos Dia/Semana/Mês com classe ativa e aria-pressed sincronizados no renderizador existente; realce da navegação do Controle de Estudos. Sem alterar dados privados, catálogo, SRS, autenticação ou cálculos de calendário. Validação estática; teste autenticado e implantação efetiva a confirmar.
+
 ## V454 — correção de ordenação de cartões recentes (01/12/2026)
 
 A opção Mais recentes considera a ordem dos lotes editoriais já integrados no catálogo privado validado, inclusive evoluções de IDs existentes sem data explícita. A ordenação exclusiva por data registrada permanece disponível. Metadado de apresentação calculado por sessão; nenhum cartão, arquivo privado, data histórica, SRS, OAuth ou validação de integridade alterado. Teste local de ordenação e regressão; exibição autenticada não homologada.

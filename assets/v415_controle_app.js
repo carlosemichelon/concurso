@@ -344,8 +344,8 @@ function renderCalendar(){
   const y=base.getFullYear(),m=base.getMonth(),first=new Date(y,m,1),offset=(first.getDay()+6)%7,last=new Date(y,m+1,0).getDate();
   dates=Array.from({length:offset+last},(_,i)=>i<offset?'':today(new Date(y,m,1+i-offset)));
  }
- $('calTitle').textContent=mode==='month'?base.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):mode==='week'?'Semana de '+dates[0]+' a '+dates[6]:'Dia '+cal.date;
- root.querySelectorAll('[data-cal-mode]').forEach(b=>b.classList.toggle('active',b.dataset.calMode===mode));
+ $('calTitle').textContent=mode==='month'?base.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):mode==='week'?'Semana de '+dates[0]+' a '+dates[6]:base.toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'});
+ root.querySelectorAll('[data-cal-mode]').forEach(b=>{const active=b.dataset.calMode===mode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
  $('calGrid').innerHTML=(mode==='month'?'<div class="bm240-weeklabels">'+['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(n=>'<span>'+n+'</span>').join('')+'</div>':'')+
  '<div class="bm240-days">'+dates.map(day=>{
  if(!day)return '<div class="bm240-pad"></div>';
