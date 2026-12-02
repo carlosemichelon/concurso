@@ -218,7 +218,7 @@ function buildConsolidated(id){
  const original=c.consolidation.original;
  if(original){hist.append(el('h4','Versão anterior do núcleo'),historic(original.front),historic(original.back),historic(original.expl));}
  hist.append(el('p','IDs históricos preservados: '+(c.consolidation.historical_ids||[]).join(', ')));
- pMod.append(hist);
+ pMod.append(details('Resposta evolutiva integral — 11 módulos e histórico',hist,'evolution'));
  a.append(pResp,pRegras,pMacete,pMod);
  return a;
 }
