@@ -60,15 +60,20 @@ const rules=`
 :host button.primary:not(.danger),:host .subtabs button.active{
  background:#147fbf!important;border-color:#147fbf!important;color:#fff!important
 }
-:host #bm252-main-nav button:not([aria-selected="true"]){
- background:#f8fbfd!important;border-color:#cbd9e2!important;color:#20587b!important
+:host #bm252-main-nav button:not(:is(.active,[aria-selected="true"],[aria-pressed="true"],[aria-current="page"])),
+:host #bm252-module-nav button:not(:is(.active,[aria-selected="true"],[aria-pressed="true"],[aria-current="page"])){
+ background:#fff!important;border-color:#cbd9e2!important;color:#20587b!important
 }
 :host #bm252-module-nav{
  background:#f6f9fb!important;border-color:#d2e0e9!important;border-radius:0!important
 }
-:host #bm252-module-nav button[aria-current="page"],
-:host #bm252-module-nav button.active{
- color:#125e94!important;background:#eaf4fb!important;border-color:#147fbf!important
+/* VS67 — estado selecionado inequívoco, inclusive nos grupos secundários e no hover. */
+:host :is(#bm252-main-nav,#bm252-module-nav) button:is(.active,[aria-selected="true"],[aria-pressed="true"],[aria-current="page"]),
+:host :is(#bm252-main-nav,#bm252-module-nav) button:is(.active,[aria-selected="true"],[aria-pressed="true"],[aria-current="page"]):hover,
+:host #tabs button:is(.active,[aria-selected="true"],[aria-pressed="true"],[aria-current="page"]),
+:host main .subtabs button:is(.active,[aria-selected="true"],[aria-pressed="true"],[aria-current="page"]){
+ color:#fff!important;background:#14547e!important;border-color:#14547e!important;font-weight:800!important;
+ box-shadow:inset 0 -3px 0 #0b3856!important
 }
 :host #calTitle,:host .bm240-weeklabels span{
  font-family:var(--bm-ui-font)!important;color:#233e50!important
