@@ -137,7 +137,14 @@ function consolidated(id){
  if(list!==consolidatedSource){consolidatedSource=list;consolidatedIndex=new Map(list.filter(c=>c.consolidation?.profile).map(c=>[c.id,c]));}
  return consolidatedIndex.get(id)||null;
 }
-function consolidatedProfile(id){return consolidated(id)?.consolidation?.profile||null;}
+function consolidatedProfile(id){
+ const c=consolidated(id);
+ if(!c?.consolidation?.profile)return null;
+ const p=c.consolidation.profile;
+ if(!p.front&&c.front)p.front=c.front;
+ if(!p.title)p.title=c.portuguese_guide?.title||[c.subject,c.sub].filter(Boolean).join(' — ')||c.id;
+ return p;
+}
 function editorialTables(m){
  const list=[],seen=new Set();
  const push=t=>{if(!validEditorialTable(t))return;const key=JSON.stringify([t.title||'',t.headers,t.rows]);if(seen.has(key))return;seen.add(key);list.push(t);};

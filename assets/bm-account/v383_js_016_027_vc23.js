@@ -1008,8 +1008,12 @@ const controls=create('div','bm163-preview-controls');
 const reveal=btn('Revelar resposta','eye','bm-v050-peek-reveal');reveal.setAttribute('aria-expanded','false');
 const lawButton=btn('Mostrar lei seca','book','bm163-legal-button');
 lawButton.setAttribute('aria-expanded','false');lawButton.hidden=true;
-controls.append(reveal,lawButton);
+const topicImgButton=btn('Imagens do assunto','layers','bm72-topic-img-button');
+topicImgButton.setAttribute('aria-expanded','false');
+topicImgButton.title='Consultar e abrir imagens adicionadas neste assunto (Atlas do Drive)';
+controls.append(reveal,lawButton,topicImgButton);
 const lawPanel=create('section','bm163-legal-panel');lawPanel.hidden=true;lawPanel.setAttribute('aria-label','Texto literal da legislação');
+const topicImgPanel=create('section','bm72-topic-img-panel');topicImgPanel.hidden=true;topicImgPanel.setAttribute('aria-label','Imagens do assunto no Drive');
 const answer=create('div','bm-v050-peek-answer bm163-answer');answer.hidden=true;
 const status=create('div','bm163-reader-status');status.setAttribute('role','status');status.textContent='Rolar para ler todo o material, inclusive macetes e histórico.';
 const aside=create('aside','bm165-related');aside.setAttribute('aria-label','Outros cartões');
@@ -1027,7 +1031,7 @@ const footer=create('div','bm163-footer bm165-footer');
 const note=create('small','bm-v050-peek-note','Consulta sem avaliação · não registra revisão nem altera intervalos SRS.');
 const footerClose=btn('Voltar aos cartões','x','bm165-footer-close');
 footer.append(note,footerClose);
-scroll.append(questionBlock,controls,lawPanel,answer,status);
+scroll.append(questionBlock,controls,lawPanel,topicImgPanel,answer,status);
 panel.append(header,layout,footer);overlay.append(backdrop,panel);document.body.append(overlay);
 // VS6: a mesma recuperação ativa para qualquer origem; API antiga permanece compatível.
 const readerMode='review';
@@ -1524,9 +1528,9 @@ function show(id,origin){
   panel.focus({preventScroll:true});
  }
  freeTrtUrls();currentId=id;title.textContent='Cartão '+id;
- front.textContent=c.front||'Pergunta não cadastrada';
+ front.textContent=c.front||c.portuguese_guide?.title||c.consolidation?.profile?.title||'Pergunta não cadastrada';
  const restored=window.BM349?.has(id);const oldFront=questionBlock.querySelector('.bm349-front-media');if(oldFront)oldFront.remove();answer.classList.toggle('bm349-restored-answer',!!restored);
- if(restored){const f=create('div','bm349-front-media');front.after(f);void window.BM349.load(id).then(()=>{if(currentId!==id||overlay.hidden)return;front.textContent=window.BM349.get(id).front;void window.BM349.renderFront(f,id);}).catch(e=>{if(currentId===id)f.textContent='Pergunta restaurada indisponível: '+e.message});}
+ if(restored){const f=create('div','bm349-front-media');front.after(f);void window.BM349.load(id).then(()=>{if(currentId!==id||overlay.hidden)return;const rf=window.BM349.get(id)?.front;if(rf&&String(rf).trim())front.textContent=rf;void window.BM349.renderFront(f,id);}).catch(e=>{if(currentId===id)f.textContent='Pergunta restaurada indisponível: '+e.message});}
  meta.textContent=(window.BM349?.has(id)?[c.discipline,c.subject]:[c.discipline,c.subject,c.sub]).filter(Boolean).join(' › ');
  provenance.textContent=/^TRT0[12]-C\d{3}$/.test(id)?'TRT · catálogo único · ID preservado':c.provisional?'Cartão integrado · origem Ijuí':'Cartão da base original · ID preservado';
  if(window.BM163LeiSeca?.getRecord(id)?.notice)provenance.textContent+=' · referência normativa divergente';
@@ -1536,17 +1540,91 @@ function show(id,origin){
  lawButton.hidden=!isLegal(c);lawButton.setAttribute('aria-expanded','false');
  lawButton.replaceChildren(icon('book'),document.createTextNode('Mostrar lei seca'));
  lawPanel.hidden=true;lawPanel.replaceChildren();
+ topicImgButton.setAttribute('aria-expanded','false');
+ topicImgButton.replaceChildren(icon('layers'),document.createTextNode('Imagens do assunto'));
+ topicImgPanel.hidden=true;topicImgPanel.replaceChildren();
  status.textContent='Resposta e lei seca iniciam ocultas. Escolha outros cartões na lista lateral.';
  if(window.BM242OperationalCards?.has?.(id)){
   void window.BM242OperationalCards.loadRecord(id).then(rec=>{
    if(currentId!==id||overlay.hidden)return;
-   front.textContent=rec.front;
+   if(rec?.front)front.textContent=rec.front;
    meta.textContent=[rec.discipline,rec.subject,rec.sub].filter(Boolean).join(' › ');
    provenance.textContent='Cartão operacional de origem PETRO14 · ID original preservado · sem evento SRS';
   }).catch(e=>{if(currentId===id)provenance.textContent='Falha ao consultar cartão original: '+e.message});
  }
  applyReaderMode();scroll.scrollTop=0;renderRelated();return true;
 }
+async function renderTopicImages(c){
+ const wantedId=c.id;
+ topicImgPanel.replaceChildren(create('p','bm72-topic-img-status','Consultando imagens do assunto no Drive…'));
+ const api=window.BancoMestreDriveImagesV182;
+ if(!api){topicImgPanel.replaceChildren(create('p','bm72-topic-img-status','Atlas de imagens do Drive indisponível nesta sessão.'));return;}
+ let records=api.topicRecords?.();
+ if(!records){
+  try{await api.refresh?.(false);records=api.topicRecords?.();}catch(_){}
+ }
+ if(currentId!==wantedId||topicImgPanel.hidden)return;
+ if(!records||!records.length){
+  const p=create('p','bm72-topic-img-status','Nenhuma imagem carregada do Drive nesta sessão. Conecte o Google Drive ou atualize o Atlas na aba Imagens.');
+  const go=create('button','bm72-topic-img-atlas','Abrir aba Imagens');go.type='button';
+  go.onclick=()=>{hide();window.section?.('imagens');};
+  topicImgPanel.replaceChildren(p,go);return;
+ }
+ const terms=[c.subject,c.sub,c.portuguese_guide?.category].map(x=>norm(x)).filter(x=>x.length>=3);
+ const disc=norm(c.discipline||'');
+ const scoreOf=r=>{
+  if(Array.isArray(r.cardIds)&&r.cardIds.includes(c.id))return 3;
+  const fields=[r.subject,r.subsubject,r.folderSubject,r.title,r.path,r.description].map(x=>norm(x)).join(' ');
+  if(terms.some(t=>fields.includes(t)))return 2;
+  const areaFields=[r.group,r.folderArea,r.path].map(x=>norm(x)).join(' ');
+  if(disc.length>=3&&areaFields.includes(disc))return 1;
+  return 0;
+ };
+ const linked=[],bySubject=[],byDisc=[];
+ for(const r of records){
+  const s=scoreOf(r);
+  if(s===3)linked.push(r);else if(s===2)bySubject.push(r);else if(s===1)byDisc.push(r);
+ }
+ const shown=[...linked,...bySubject,...(linked.length+bySubject.length<12?byDisc.slice(0,12):[])];
+ topicImgPanel.replaceChildren();
+ const head=create('div','bm72-topic-img-head');
+ const labelText=linked.length+bySubject.length
+  ?(linked.length?linked.length+' vinculada(s) ao cartão · ':'')+bySubject.length+' imagem(ns) do assunto “'+(c.subject||c.discipline)+'”'
+  :(byDisc.length?byDisc.length+' imagem(ns) da disciplina “'+c.discipline+'” (nenhuma específica para “'+(c.subject||'este subassunto')+'”)':'Nenhuma imagem classificada para “'+(c.subject||c.discipline)+'” no Atlas do Drive.');
+ head.append(create('strong','',labelText));
+ const openAtlas=create('button','bm72-topic-img-atlas','Abrir no Atlas');openAtlas.type='button';
+ openAtlas.onclick=()=>{
+  hide();window.section?.('imagens');
+  const q=document.getElementById('bm084-search');if(q){q.value=c.subject||c.discipline||'';q.dispatchEvent(new Event('input',{bubbles:true}));}
+ };
+ head.append(openAtlas);
+ topicImgPanel.append(head);
+ if(!shown.length)return;
+ const grid=create('div','bm72-topic-img-grid');
+ for(const item of shown.slice(0,24)){
+  const cardEl=create('div','bm72-topic-img-card');
+  const thumbWrap=create('div','bm72-topic-img-thumb');
+  const imgEl=document.createElement('img');imgEl.alt=item.title||item.filename||'Imagem do assunto';imgEl.loading='lazy';imgEl.decoding='async';
+  thumbWrap.append(imgEl);
+  void Promise.resolve(item.preview?.()).then(url=>{if(url&&imgEl.isConnected)imgEl.src=url;}).catch(()=>{thumbWrap.textContent='Prévia sob demanda';});
+  thumbWrap.onclick=()=>{void item.open?.();};
+  const badge=linked.includes(item)?'Cartão':bySubject.includes(item)?(item.subject||c.subject||'Assunto'):(item.group||c.discipline||'Disciplina');
+  const metaEl=create('div','bm72-topic-img-meta');
+  metaEl.append(create('span','bm72-topic-img-badge',badge),create('strong','bm72-topic-img-title',item.title||item.filename||'Imagem sem título'));
+  const openBtn=create('button','bm72-topic-img-open','Abrir / Grifar');openBtn.type='button';
+  openBtn.onclick=()=>{void item.open?.();};
+  cardEl.append(thumbWrap,metaEl,openBtn);
+  grid.append(cardEl);
+ }
+ topicImgPanel.append(grid);
+}
+topicImgButton.addEventListener('click',()=>{
+ const c=getCard(currentId);if(!c)return;
+ topicImgPanel.hidden=!topicImgPanel.hidden;
+ topicImgButton.setAttribute('aria-expanded',String(!topicImgPanel.hidden));
+ topicImgButton.replaceChildren(icon('layers'),document.createTextNode(topicImgPanel.hidden?'Imagens do assunto':'Ocultar imagens do assunto'));
+ if(!topicImgPanel.hidden)void renderTopicImages(c);
+});
 reveal.addEventListener('click',()=>{
  const c=getCard(currentId);if(!c)return;
  answer.hidden=!answer.hidden;
