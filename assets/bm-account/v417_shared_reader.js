@@ -1,3 +1,69 @@
+/* Treino de conjugação, sem gravação de dados nem acesso ao SRS. */
+(function(root){
+'use strict';
+const persons=['Eu','Tu','Ele/ela/você','Nós','Vós','Eles/elas/vocês'];
+const imp=['Tu','Você','Nós','Vós','Vocês'];
+const names=['Infinitivo impessoal','Gerúndio','Particípio'];
+const norm=s=>String(s??'').trim().replace(/\s+/g,' ').normalize('NFC').toLocaleLowerCase('pt-BR');
+const cells=s=>s.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+function parse(profile){
+ const txt=(profile?.modules||[]).find(x=>Number(x.ord)===6)?.texto;
+ if(typeof txt!=='string')return null;
+ const groups=[],irregular=[];let kind='',headers=[];
+ for(const line of txt.split(/\r?\n/)){
+  if(!line.trim().startsWith('|')){kind='';continue;}
+  const c=cells(line);if(c.every(x=>/^:?-{2,}:?$/.test(x)))continue;
+  if(c.length===3&&['tempo e modo','modo'].includes(norm(c[0]))&&norm(c[1])==='ter'&&norm(c[2])==='haver'){kind=norm(c[0])==='modo'?'imperativo':'paradigma';continue;}
+  if(c.length===6&&norm(c[0])==='verbo'&&norm(c[1]).startsWith('presente indic')){kind='irregulares';headers=c.slice(1);continue;}
+  if(kind==='paradigma'||kind==='imperativo'){
+   if(c.length!==3)continue;
+   const p=kind==='imperativo'?imp:persons;
+   const a=c[1].split(',').map(x=>x.trim()),b=c[2].split(',').map(x=>x.trim());
+   if(a.length!==p.length||b.length!==p.length||[...a,...b].some(x=>!x))continue;
+   groups.push({label:kind==='imperativo'?'Imperativo — '+c[0]:c[0],people:p,verbs:['TER','HAVER'],forms:[a,b]});
+  }else if(kind==='irregulares'&&c.length===6&&c.every(Boolean)){irregular.push(c);}
+ }
+ const nominal=txt.match(/Formas nominais:\s*([^/\s]+)\/([^\s(]+)\s*\(infinitivo impessoal\),\s*([^/\s]+)\/([^\s(]+)\s*\(gerúndio\),\s*([^/\s]+)\/([^\s(]+)\s*\(particípio\)/i);
+ if(nominal)groups.push({label:'Formas nominais',people:names,verbs:['TER','HAVER'],forms:[[nominal[1],nominal[3],nominal[5]],[nominal[2],nominal[4],nominal[6]]]});
+ if(groups.length!==13||new Set(groups.map(x=>x.label)).size!==13||irregular.length!==15||new Set(irregular.map(x=>norm(x[0]))).size!==15||headers.length!==5)return null;
+ return {groups,irregular,headers};
+}
+function node(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
+function select(label,items,handler){const l=node('label',label),s=node('select');for(const [i,v] of items.entries()){const o=node('option',v);o.value=String(i);s.append(o);}s.addEventListener('change',handler);l.append(s);return {label:l,select:s};}
+function btn(label,fn){const b=node('button',label);b.type='button';b.addEventListener('click',fn);return b;}
+function tab(headers,rows){const wrap=node('div',null,'table-wrap');wrap.tabIndex=0;const t=node('table'),head=node('thead'),hr=node('tr');for(const h of headers){const th=node('th',h);th.scope='col';hr.append(th);}head.append(hr);t.append(head);const body=node('tbody');for(const row of rows){const tr=node('tr');row.forEach((v,i)=>{const c=node(i?'td':'th',v);if(!i)c.scope='row';tr.append(c);});body.append(tr);}t.append(body);wrap.append(t);return wrap;}
+function mount(profile){
+ const d=parse(profile);if(!d)return null;
+ const sec=node('section',null,'bm-verb-practice');sec.setAttribute('aria-label','Treinador de conjugação');
+ sec.append(node('h2','Treinador de conjugação'),node('p','Escolha um paradigma, consulte as formas ou pratique uma resposta de cada vez. O treino não altera a revisão espaçada.'));
+ const toolbar=node('div',null,'bm-verb-controls'),panel=node('div',null,'bm-verb-panel');
+ let group=0,person=0,verb=0,mode=0,kind=0,correct=0,wrong=0;
+ const dataset=select('Conteúdo',['TER e HAVER — paradigmas','15 verbos irregulares — formas de referência'],()=>{kind=+dataset.select.value;group=0;person=0;verb=0;step.select.value='0';pick.select.value='0';render();});
+ const use=select('Modo de uso',['Consulta','Treino'],()=>{mode=+use.select.value;person=0;render();});
+ const step=select('Tempo e modo',d.groups.map(g=>g.label),()=>{group=+step.select.value;person=0;render();});
+ const pick=select('Verbo',['TER','HAVER'],()=>{verb=+pick.select.value;person=0;render();});
+ toolbar.append(dataset.label,use.label,step.label,pick.label);sec.append(toolbar,panel);
+ const controls=node('div',null,'bm-verb-controls');const prev=btn('Tempo anterior',()=>{group--;person=0;step.select.value=String(group);render();});const next=btn('Próximo tempo',()=>{group++;person=0;step.select.value=String(group);render();});controls.append(prev,next);sec.append(controls);
+ function render(){
+  panel.replaceChildren();step.label.hidden=kind===1;controls.hidden=kind===1;pick.label.hidden=kind===1||mode===0;prev.disabled=group===0;next.disabled=group===d.groups.length-1;
+  const g=d.groups[group];
+  if(mode===0){panel.append(kind===0?tab(['Pessoa / forma',...g.verbs],g.people.map((p,i)=>[p,...g.forms.map(a=>a[i])])):tab(['Verbo',...d.headers],d.irregular));return;}
+  const size=kind===0?g.people.length:d.irregular.length*d.headers.length;
+  person=person%size;const row=Math.floor(person/d.headers.length),col=person%d.headers.length;
+  const prompt=kind===0?g.verbs[verb]+' · '+g.label+' · '+g.people[person]:d.irregular[row][0]+' · '+d.headers[col]+' · eu';
+  const answer=kind===0?g.forms[verb][person]:d.irregular[row][col+1];
+  panel.append(node('h3',prompt));
+  const label=node('label','Digite a conjugação');const input=node('input');input.type='text';input.autocomplete='off';input.spellcheck=false;label.append(input);panel.append(label);
+  const status=node('p');status.setAttribute('aria-live','polite');const tally=node('p');const update=()=>tally.textContent='Sessão: '+correct+' acertos · '+wrong+' erros';update();let resolved=false;
+  const check=()=>{if(resolved||!norm(input.value))return;resolved=true;const ok=norm(input.value)===norm(answer);if(ok)correct++;else wrong++;status.textContent=(ok?'Correto! ':'Revise: ')+answer;status.dataset.result=ok?'correct':'incorrect';update();};
+  const buttons=node('div',null,'bm-verb-controls');buttons.append(btn('Conferir',check),btn('Revelar',()=>{resolved=true;status.textContent='Resposta: '+answer;status.dataset.result='revealed';}),btn(kind===0?'Próxima pessoa / forma':'Próxima forma',()=>{person=(person+1)%size;render();panel.querySelector('input')?.focus();}));
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check();}});
+  panel.append(buttons,status,tally);
+ }
+ render();return sec;
+}
+root.BMVerbPractice=Object.freeze({parse,mount});
+})(window);
 (()=>{'use strict';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;return n};
 const ids=new Set(Array.from({length:43},(_,i)=>'CARD-'+(1560+i)));let records=null,loading;const legacyIds=new Set(["CARD-0052","CARD-0082","CARD-0097","CARD-0123","CARD-0152","CARD-0163","CARD-0168","CARD-0185","CARD-0186","CARD-0188","CARD-0190","CARD-0199","CARD-0203","CARD-0208","CARD-0213","CARD-0230","CARD-0267","CARD-0308","CARD-0381","CARD-0388","CARD-0404","CARD-0424","CARD-0432","CARD-0445","CARD-0449","CARD-0450","CARD-0454","CARD-0457","CARD-0479","CARD-0482","CARD-0500","CARD-0518","CARD-0521","CARD-0529","CARD-0543","CARD-0547","CARD-0548","CARD-0549","CARD-0551","CARD-0552","CARD-0553","CARD-0567","CARD-0570","CARD-0578","CARD-0587","CARD-0603","CARD-0606","CARD-0610","CARD-0611","CARD-0622","CARD-0623","CARD-0625","CARD-0626","CARD-0628","CARD-0629","CARD-0631","CARD-0632","CARD-0633","CARD-0637","CARD-0638","CARD-0641","CARD-0642","CARD-0643","CARD-0645","CARD-0683","CARD-0688","CARD-0690","CARD-0694","CARD-0697","CARD-0700","CARD-0709","CARD-0720","CARD-0728","CARD-0731","CARD-0732","CARD-0751","CARD-0752","CARD-0753","CARD-0755","CARD-0806","CARD-0857","CARD-0858","CARD-0924","CARD-0949","CARD-0976","CARD-0999","CARD-1000","CARD-1002","CARD-1003","CARD-1027","CARD-1028","CARD-1033","CARD-1034","CARD-1053","CARD-1062","CARD-1064","CARD-1065","CARD-1066","CARD-1071","CARD-1072","CARD-1087","CARD-1089","CARD-1093","CARD-1096","CARD-1122","CARD-1140","CARD-1141","CARD-1142","CARD-1143","CARD-1155","CARD-1212","CARD-1304","CARD-1306","CARD-1319","CARD-1320","CARD-1364","CARD-1378","CARD-1379","CARD-1380","CARD-1381","CARD-1385","CARD-1386","CARD-1399","CARD-1413","CARD-1432","CARD-1434","CARD-1435","CARD-1487","CARD-1521","CARD-1523","CARD-1526","CARD-1527","CARD-1528","CARD-1529","CARD-1530","CARD-1531","CARD-1532","CARD-1533","CARD-1534","CARD-1535","CARD-1536","CARD-1537","CARD-1538","CARD-1539","CARD-1540","CARD-1541","CARD-1542","CARD-1543","CARD-1544","CARD-1545","CARD-1546","CARD-1547","CARD-1548","CARD-1549","CARD-1550","CARD-1551","CARD-1552","CARD-1553","CARD-1554","CARD-1555","CARD-1556","CARD-1557","CARD-1558","CARD-1559"]);for(const id of legacyIds)ids.add(id);const previousLayers=window.BM276LayerData;
@@ -199,6 +265,7 @@ function buildConsolidated(id){
  if(existingDraft)applyDraftToCard(existingDraft);
  a.append(el('h3',r.title));
  const addParagraphs=(host,text,paragraphs,tag=false)=>editorialBlocks(host,Array.isArray(paragraphs)&&paragraphs.join('\n\n')===text?paragraphs.join('\n\n'):text,m.highlights,m.formulas,tag);
+ const verbPractice=window.BMVerbPractice?.mount(r)||null;
  const tabDefs=[
   {key:'resposta',label:'Resposta'},
   {key:'regras',label:'Aplicação & Regras'},
@@ -206,6 +273,7 @@ function buildConsolidated(id){
   {key:'modulos',label:'11 Módulos & Histórico'},
   {key:'editar',label:'✎ Editar & Formatar'}
  ];
+ if(verbPractice)tabDefs.splice(1,0,{key:'conjugacao',label:'Treino de conjugação'});
  const tabBar=el('div',undefined,'bm349-tabs');tabBar.setAttribute('role','tablist');tabBar.setAttribute('aria-label','Seções do cartão');
  const panels={},tabs=[];
  let editMounted=false,onEditOpen=null;
@@ -238,6 +306,7 @@ function buildConsolidated(id){
   panels[def.key]=panel;
  });
  a.append(tabBar);
+ if(verbPractice)panels.conjugacao.append(verbPractice);
  const renderRespostaInto=(target,backText,paragraphs,highlightsList,mediaList,tablesList)=>{
   target.replaceChildren();
   editorialBlocks(target,Array.isArray(paragraphs)&&paragraphs.join('\n\n')===backText?paragraphs.join('\n\n'):backText,highlightsList,m.formulas,true);

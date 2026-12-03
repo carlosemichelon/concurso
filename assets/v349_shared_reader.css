@@ -73,3 +73,15 @@
 #cartoes #cardRows article.card.bm307-card>h3{order:4!important;margin:4px 0 2px!important}
 #cartoes #cardRows article.card.bm307-card>details.bm307-source{order:6!important}
 
+
+.bm349-reading .bm-verb-practice{border:1px solid #d1d5db;border-radius:12px;padding:14px;margin:18px 0;min-width:0}
+.bm349-reading .bm-verb-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:10px 0}
+.bm349-reading .bm-verb-controls[hidden],.bm349-reading .bm-verb-practice label[hidden]{display:none!important}
+.bm349-reading .bm-verb-controls label{display:flex;flex-direction:column;gap:4px;flex:1 1 145px;min-width:0;font-size:.88rem}
+.bm349-reading .bm-verb-practice select,.bm349-reading .bm-verb-practice input{box-sizing:border-box;width:100%;max-width:100%;font:inherit;color:CanvasText;background:var(--surface,Canvas);border:1px solid #a1a1aa;border-radius:7px;padding:8px}
+.bm349-reading .bm-verb-practice button{font:inherit;padding:8px 12px;border:1px solid #a1a1aa;border-radius:7px;background:var(--surface,Canvas);color:inherit;cursor:pointer}
+.bm349-reading .bm-verb-practice button:disabled{opacity:.5;cursor:default}
+.bm349-reading .bm-verb-practice [data-result=correct]{color:#15803d;font-weight:600}
+.bm349-reading .bm-verb-practice [data-result=incorrect]{color:#b91c1c;font-weight:600}
+.bm349-reading .bm-verb-practice .table-wrap{max-width:100%;overflow:auto}
+

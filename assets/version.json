@@ -1875,9 +1875,9 @@
       "home": "index.html",
       "previous": "V453",
       "branch": "gh-pages",
-      "display_version": "VS67",
+      "display_version": "VS77",
       "previous_manifest_version": "V453",
-      "maintenance_revision": "calendar-selection-1"
+      "maintenance_revision": "verb-practice-1"
     },
     "public_cards": {
       "version": "V194",
@@ -6006,7 +6006,7 @@
   "portal_assets": {
     "css_count": 18,
     "js_count": 47,
-    "last_css": "assets/v349_shared_reader.css?v=vs76-guide-below-h3-1"
+    "last_css": "assets/v349_shared_reader.css?v=vs77-verb-practice-1"
   },
   "release_v369": {
     "scope": "Coerência de manifesto e validação técnica; testes históricos separados de contratos vigentes; inventário visual V349 derivado das fontes",
@@ -6077,10 +6077,10 @@
   },
   "component_versions": {
     "site": {
-      "version": "VS70",
+      "version": "VS77",
       "technical_version": "V454",
       "home": "index.html",
-      "maintenance_revision": "mark-normal-weight-1"
+      "maintenance_revision": "verb-practice-1"
     },
     "cards": {
       "version": "VC52",
@@ -7603,7 +7603,7 @@
     "private_content_exported": false,
     "rollback": "VC51"
   },
-  "site_version": "VS76",
+  "site_version": "VS77",
   "release_v434": {
     "scope": "V434 / VS43 — 26/11/2026: consolida janelas compactas, painéis de estudo e lacunas alinhados, contagem de imagens indexadas, consultas compartilhadas e cache IndexedDB opcional com revalidação remota. Login, logout, proteção de Redação, catálogo VC52 e histórico SRS preservados. Homologação real e conciliação integral do SRS pendentes.",
     "previous": "V433/VS42",
@@ -7804,5 +7804,12 @@
     "technical_version": "V454",
     "rollback": "eae760e52dda518c3e2a749e1c3d69655ed02c6c",
     "validation": "Contrato de manifesto e testes unitários conferidos; navegador autenticado e entrega Pages a verificar."
+  },
+  "release_vs77": {
+    "scope": "Treino de conjugação dentro do leitor, com dados do perfil existente. Consulta, recuperação ativa e revelação sem gravação nem evento SRS. Aba disponibilizada somente quando os paradigmas completos estão presentes.",
+    "previous": "VS76",
+    "technical_version": "V454",
+    "rollback": "4054b97c3ebe911d2bc03d54de9511c570efd72a",
+    "validation": "Componente testado isoladamente em Chromium; integração e Pages a conferir."
   }
 }
