@@ -88,10 +88,25 @@ function parseEditorialBlocks(text){
 function editorialBlocks(host,text,marks=[],formulas=[],answer=false){
  for(const b of parseEditorialBlocks(text)){
   if(b.type==='table'){host.append(table({title:'Quadro comparativo',headers:b.headers,rows:b.rows},marks));continue;}
-  for(const block of b.text.split(/\r?\n(?:[ \t]*\r?\n)*/)){
-   if(!block.trim())continue;
+  let currentUl=null;
+  const flushUl=()=>{if(currentUl){host.append(currentUl,document.createTextNode('\n\n'));currentUl=null;}};
+  for(const rawBlock of b.text.split(/\r?\n(?:[ \t]*\r?\n)*/)){
+   const block=rawBlock.trim();
+   if(!block)continue;
+   const bulletMatch=block.match(/^(?:•|-)\s+([\s\S]+)$/);
+   if(bulletMatch){
+    if(!currentUl)currentUl=el('ul',undefined,'bm349-list');
+    const li=el('li');
+    const p=marked(bulletMatch[1],marks);
+    if(answer){li.dataset.bmAnswerParagraph='true';renderExactInlineMath(p,formulas,marks);}
+    li.append(...p.childNodes);
+    currentUl.append(li);
+    continue;
+   }
+   flushUl();
    const p=marked(block,marks);if(answer){p.dataset.bmAnswerParagraph='true';renderExactInlineMath(p,formulas,marks);}host.append(p,document.createTextNode('\n\n'));
   }
+  flushUl();
  }
 }
 function validEditorialTable(t){return !!t&&Array.isArray(t.headers)&&t.headers.length>0&&Array.isArray(t.rows)&&t.rows.length>0&&t.rows.every(r=>Array.isArray(r)&&r.length===t.headers.length);}
@@ -184,6 +199,7 @@ function buildConsolidated(id){
  ];
  const tabBar=el('div',undefined,'bm349-tabs');tabBar.setAttribute('role','tablist');tabBar.setAttribute('aria-label','Seções do cartão');
  const panels={},tabs=[];
+ let editMounted=false,onEditOpen=null;
  const activate=key=>{
   for(const t of tabs){
    const on=t.dataset.tabKey===key;
@@ -191,6 +207,7 @@ function buildConsolidated(id){
    t.tabIndex=on?0:-1;
   }
   for(const [k,panel] of Object.entries(panels))panel.hidden=k!==key;
+  if(key==='editar'&&!editMounted&&typeof onEditOpen==='function'){editMounted=true;onEditOpen();}
  };
  tabDefs.forEach((def,idx)=>{
   const btn=el('button',def.label,'bm349-tab');
@@ -215,15 +232,25 @@ function buildConsolidated(id){
  const renderRespostaInto=(target,backText,paragraphs,highlightsList,mediaList,tablesList)=>{
   target.replaceChildren();
   editorialBlocks(target,Array.isArray(paragraphs)&&paragraphs.join('\n\n')===backText?paragraphs.join('\n\n'):backText,highlightsList,m.formulas,true);
-  for(const x of mediaList||[]){
-   if(!['VERSO_APOS_TENTATIVA','IMAGEM_DO_CARTAO','IMAGEM_DO_CARTÃO'].includes(x.role))continue;
-   const src=x.inline_svg?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.inline_svg):x.src;
-   if(src||x.private_original)target.append(figure({...x,id:x.id,role:x.role,caption:x.caption||x.id,src,private_card_id:id}));
-  }
   if(tablesList.length){
    for(const t of tablesList){try{target.append(table({...t,title:t.title||'Quadro comparativo'},highlightsList||[]));}catch(e){if(r.modules?.[5]?.texto)editorialBlocks(target,r.modules[5].texto,highlightsList);}}
   }else if(r.modules?.[5]?.texto){target.append(el('h2','Comparação'));editorialBlocks(target,r.modules[5].texto,highlightsList);}
   for(const f of m.formulas||[]){try{target.append(formula(f,highlightsList));}catch(e){const fallback=el('div',undefined,'formula');fallback.append(el('div',f.title||'Fórmula','formula-label'),el('p',r.modules?.[4]?.texto||''),el('small',f.units||'','formula-units'));target.append(fallback);}}
+  const mediaFigs=[];
+  for(const x of mediaList||[]){
+   if(!['VERSO_APOS_TENTATIVA','IMAGEM_DO_CARTAO','IMAGEM_DO_CARTÃO'].includes(x.role))continue;
+   const src=x.inline_svg?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.inline_svg):x.src;
+   if(src||x.private_original)mediaFigs.push(figure({...x,id:x.id,role:x.role,caption:x.caption||x.id,src,private_card_id:id}));
+  }
+  if(mediaFigs.length){
+   target.append(el('h2','Mapas visuais e figuras ('+mediaFigs.length+')'));
+   for(const f of mediaFigs.slice(0,2))target.append(f);
+   if(mediaFigs.length>2){
+    const extraWrap=el('div');
+    for(const f of mediaFigs.slice(2))extraWrap.append(f);
+    target.append(details('Ver mais '+(mediaFigs.length-2)+' figura(s) / mapa(s) visual(is)',extraWrap,'bm349-more-media'));
+   }
+  }
  };
  const pResp=panels.resposta;
  const tables=editorialTables(m);
@@ -345,7 +372,7 @@ function buildConsolidated(id){
  fMnem.ta.addEventListener('input',()=>{state.mnemonic=fMnem.ta.value;});
 
  const actions=el('div',undefined,'bm349-ed-actions');
- const btnSync=el('button','⟳ Sincronizar','bm349-btn-sync');btnSync.type='button';
+ const btnSync=el('button','⟳ Aplicar local + Baixar Delta','bm349-btn-sync');btnSync.type='button';
  const btnReset=el('button','Restaurar original','bm349-btn-reset');btnReset.type='button';
 
  btnSync.onclick=()=>{
@@ -366,14 +393,13 @@ function buildConsolidated(id){
   const modalFront=document.querySelector('#bmCardPeekV050 .bm-v050-peek-front');
   if(modalFront&&window.BancoMestreVisualizarCardV050?.currentId===id)modalFront.textContent=draft.front;
   renderRespostaInto(pResp,r.back,m.answer_paragraphs,m.highlights||[],m.media||[],tables);
-  // Download clean delta JSON for sealed Drive promotion (preserves Drive-First integrity & SRS)
   try{
    const blob=new Blob([JSON.stringify(draft,null,2)],{type:'application/json;charset=utf-8'});
    const url=URL.createObjectURL(blob);
    const dl=document.createElement('a');dl.href=url;dl.download='DELTA_EDIT_'+id+'.json';dl.click();
    setTimeout(()=>URL.revokeObjectURL(url),1500);
   }catch{}
-  edStatus.textContent='Sincronizado na sessão e salvo neste navegador! Arquivo DELTA_EDIT_'+id+'.json baixado para promoção oficial no Drive (SRS intacto).';
+  edStatus.textContent='Aplicado neste navegador e delta DELTA_EDIT_'+id+'.json baixado (não promove no Drive automaticamente; SRS intacto).';
  };
  btnReset.onclick=()=>{
   try{localStorage.removeItem(draftKey);}catch{}
@@ -384,7 +410,7 @@ function buildConsolidated(id){
  edForm.append(fFront.wrap,fBack.wrap,hlBar,chipsHost,fMnem.wrap,svgBox,actions,edStatus);
  edGrid.append(edForm,edLive);
  pEdit.append(edGrid);
- refreshLive();
+ onEditOpen=refreshLive;
 
  a.append(pResp,pRegras,pMacete,pMod,pEdit);
  return a;

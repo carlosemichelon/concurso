@@ -1,3 +1,12 @@
+## VS73 — Listas semânticas, ordem didática (texto → quadros → figuras), hierarquia visual do cartão e editor sob demanda (03/12/2026)
+
+Atende integralmente os achados de leitor da auditoria externa de Português (`relatorio_auditoria_portugues.md`) e melhora a apresentação e o destaque do assunto nos cartões:
+- **Listas semânticas reais (`<ul><li>`)**: `editorialBlocks()` em `assets/bm-account/v417_shared_reader.js` converte marcadores textuais (`• ` / `- `) em listas semânticas `.bm349-list` preservando grifos M04 e fórmulas inline.
+- **Ordem didática na aba Resposta**: renderiza **Texto/Listas → Tabelas comparativas → Fórmulas → Mapas visuais e figuras** (primeiras 2 figuras abertas e excedentes recolhidas em `<details class="bm349-more-media">`, evitando que cartões com muitas figuras escondam os quadros comparativos).
+- **Aba `✎ Editar & Formatar` sob demanda (lazy)**: prévia ao vivo só é montada ao abrir a aba, eliminando cópia oculta do DOM em cada abertura de cartão; botão renomeado com transparência para `⟳ Aplicar local + Baixar Delta`.
+- **Apresentação e destaque do assunto na lista de cartões**: `assets/bm-account/v454_js_076_087_header.js` remove badges duplicados quando `subject === sub`, exibe faixa destacada com o título do guia (`.bm73-card-guide-title`) e badge `Guia de Português`; `assets/v349_shared_reader.css` aplica hierarquia visual clara (barra superior azul, chips de disciplina/assunto/guia com contraste alto e pergunta destacada).
+Sem alterar catálogo público, SRS, OAuth ou arquivos privados do Drive.
+
 ## VS72 — Correção definitiva de perguntas/títulos em branco e acesso a Imagens do Assunto pelo cartão (03/12/2026)
 
 Corrigida a causa raiz que apagava o enunciado (`front`) ao abrir cartões consolidados sem `profile.front` (`v383_js_016_027_vc23.js` linha 1533 e fallback automático de `front`/`title` em `consolidatedProfile()` de `v417_shared_reader.js`). Ajustadas as pills do cabeçalho da pergunta em `v349_shared_reader.css` para tamanho compacto (`width: fit-content; align-self: flex-start`) sem esticar a 100%. Adicionado o botão e galeria **Imagens do assunto** diretamente dentro do cartão (`#bmCardPeekV050`), consultando as imagens do usuário no Atlas do Drive (`BancoMestreDriveImagesV182`) por cartão, assunto ou disciplina, com prévia sob demanda, abertura no visualizador/grifador (`Abrir / Grifar`) e atalho filtrado no Atlas.

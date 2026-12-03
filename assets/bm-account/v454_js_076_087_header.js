@@ -422,10 +422,17 @@ function decorate(){
   ribbon.append(badge(symbol+'  '+area,'bm163-area'),badge(c.provisional?'Cópia operacional':'Base original',c.provisional?'bm163-provisional':'bm163-canonical'));
   heading.before(ribbon);
   const line=el('div','bm163-card-info');
+  const normVal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  const guideTitle=c.portuguese_guide?.title||c.consolidation?.profile?.title||'';
   if(c.subject)line.append(badge(c.subject,'bm163-topic'));
-  if(c.sub)line.append(badge(c.sub,'bm163-sub'));
+  if(c.sub&&normVal(c.sub)!==normVal(c.subject))line.append(badge(c.sub,'bm163-sub'));
   const guide=c.origin_question_id&&typeof guideData!=='undefined'?guideData?.questoes?.[c.origin_question_id]:null;
   if(guide)line.append(badge('Guia aprofundado','bm163-guide'));
+  if(c.portuguese_guide?.schema==='BM-PT-GUIDE/1')line.append(badge('Guia de Português','bm163-guide'));
+  if(guideTitle&&normVal(guideTitle)!==normVal(c.front)){
+   const strip=el('div','bm73-card-guide-title',guideTitle);
+   heading.before(strip);
+  }
   const path=article.querySelector(':scope > .v036-card-path');
   if(path)path.after(line);else heading.after(line);
   if(c.reference){
