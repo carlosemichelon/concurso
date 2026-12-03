@@ -1,5 +1,13 @@
 # Instruções de edição para agentes — Banco Mestre
 
+## PASSO 0 OBRIGATÓRIO — LEITURA AUTOMÁTICA DA METODOLOGIA EM TODA NOVA CONVERSA
+
+**No primeiro turno de toda nova conversa (e após compactação), ANTES de responder, estudar, corrigir questões, editar cartões ou alterar o site/Drive**, o agente DEVE executar diretamente a leitura dos dois documentos vigentes no Google Docs:
+- `gdocs read 1HXpal_7FFV4_yJsvfhEAEKpB36ym4LEzpb4t1PXHmcc` (**Metodologia Mestre vigente**)
+- `gdocs read 1KHS44R-CY579Ra4JVyHIA8aQxpshAr-8T4Z7-KEFr9k` (**Guia Operacional vigente**)
+
+Não pular este passo, não depender de pedido do usuário e não substituir por memória de chat. Se `gdocs`/`gdrive` estiverem indisponíveis, declarar explicitamente a limitação antes de agir.
+
 ## Regra vigente VM7 — portão de exibição antes de promover (24/11/2026)
 
 Antes de promover qualquer catálogo novo, executar `node tests/catalog_reader_gate.cjs <SHA-da-base-anterior>` na versão candidata materializada, com Playwright/Chromium. O teste seleciona IDs novos/alterados por comparação de snapshots, abre o leitor real, verifica verso visível, módulos, mídia pública decodificada, fórmulas e tabelas previstas. Elementos opcionais não podem interromper o verso; fallback não é aprovação. Reaproveitar uma evidência válida para o mesmo catálogo e leitor. Em workflows que materializam e gravam o snapshot com GITHUB_TOKEN, executar o teste antes do commit/push candidato, pois esse push não dispara necessariamente outros workflows. O workflow `catalog-reader-gate.yml` cobre branches de publicação/correção, PR e confirmação na branch oficial; `catalog-evolution-candidate.yml` inclui a trava antes de materializar o commit. Não promover com falha ou teste pendente. A condição é operacional; não presumir proteção administrativa de branch. Verificar título HTML, manifesto e entrega Pages separadamente. Sem alteração de SRS ou auditoria global.
