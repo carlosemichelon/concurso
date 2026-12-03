@@ -1,3 +1,7 @@
+## VS76 — Faixa de título do guia posicionada abaixo da pergunta (h3) em todos os cartões (03/12/2026)
+
+Ajustada em `assets/v349_shared_reader.css` a ordem flex dos cartões da grade (`#cartoes #cardRows article.card.bm307-card`) para posicionar `.bm73-card-guide-title` (`order: 5`) imediatamente abaixo da pergunta `<h3>` (`order: 4`), preservando disciplina/origem (`1`), ID (`2`), assunto/subassunto (`3`) e fonte (`6`). Sem alterar catálogo público, SRS, OAuth ou arquivos privados do Drive.
+
 ## VS75 — Subtítulos funcionais estilizados (.bm349-subhead) acima das listas semânticas (03/12/2026)
 
 Em `assets/bm-account/v417_shared_reader.js` (`editorialBlocks`) e `assets/v349_shared_reader.css`, linhas de subtítulo funcional terminadas em `:` imediatamente antes de listas (`• ` / `- `) passam a ser renderizadas como `<h3 class="bm349-subhead">` com faixa lateral azul e destaque tipográfico claro, complementando a formatação VM41 de um item por linha dos cartões de Português. Sem alterar catálogo público, SRS, OAuth ou arquivos privados do Drive.
