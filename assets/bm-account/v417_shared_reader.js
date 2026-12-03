@@ -90,9 +90,9 @@ function editorialBlocks(host,text,marks=[],formulas=[],answer=false){
   if(b.type==='table'){host.append(table({title:'Quadro comparativo',headers:b.headers,rows:b.rows},marks));continue;}
   let currentUl=null;
   const flushUl=()=>{if(currentUl){host.append(currentUl,document.createTextNode('\n\n'));currentUl=null;}};
-  for(const rawBlock of b.text.split(/\r?\n(?:[ \t]*\r?\n)*/)){
-   const block=rawBlock.trim();
-   if(!block)continue;
+  const blocks=b.text.split(/\r?\n(?:[ \t]*\r?\n)*/).map(x=>x.trim()).filter(Boolean);
+  for(let idx=0;idx<blocks.length;idx++){
+   const block=blocks[idx];
    const bulletMatch=block.match(/^(?:•|-)\s+([\s\S]+)$/);
    if(bulletMatch){
     if(!currentUl)currentUl=el('ul',undefined,'bm349-list');
@@ -104,6 +104,15 @@ function editorialBlocks(host,text,marks=[],formulas=[],answer=false){
     continue;
    }
    flushUl();
+   const nextIsBullet=idx+1<blocks.length&&/^(?:•|-)\s+/.test(blocks[idx+1]);
+   if(nextIsBullet&&block.endsWith(':')&&block.length<=130){
+    const h=el('h3',undefined,'bm349-subhead');
+    const p=marked(block,marks);
+    if(answer){h.dataset.bmAnswerParagraph='true';renderExactInlineMath(p,formulas,marks);}
+    h.append(...p.childNodes);
+    host.append(h,document.createTextNode('\n\n'));
+    continue;
+   }
    const p=marked(block,marks);if(answer){p.dataset.bmAnswerParagraph='true';renderExactInlineMath(p,formulas,marks);}host.append(p,document.createTextNode('\n\n'));
   }
   flushUl();

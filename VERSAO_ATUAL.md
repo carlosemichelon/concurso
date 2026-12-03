@@ -1,3 +1,7 @@
+## VS75 — Subtítulos funcionais estilizados (.bm349-subhead) acima das listas semânticas (03/12/2026)
+
+Em `assets/bm-account/v417_shared_reader.js` (`editorialBlocks`) e `assets/v349_shared_reader.css`, linhas de subtítulo funcional terminadas em `:` imediatamente antes de listas (`• ` / `- `) passam a ser renderizadas como `<h3 class="bm349-subhead">` com faixa lateral azul e destaque tipográfico claro, complementando a formatação VM41 de um item por linha dos cartões de Português. Sem alterar catálogo público, SRS, OAuth ou arquivos privados do Drive.
+
 ## VS74 — Correção de HTTP 403 em cartões TRT/módulos estáticos e ordem visual do cabeçalho do cartão (03/12/2026)
 
 - **Correção definitiva de `Falha ao carregar o cartão: HTTP 403`**: liberado em `assets/bm-account/connection-v454.js` o `GET` somente leitura na mesma origem exclusivamente para a lista restrita de JSONs estáticos de módulos de cartões (`trt01/trt02`, `petro14_c014_v242`, `restauracao_*_v349`, `petro28/24/20_29`, `v199_reauditoria_adenda_5_cartoes`, `layers_public_v274_sync`), mantendo bloqueadas todas as demais rotas externas ou mutações.
