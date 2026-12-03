@@ -148,13 +148,32 @@ function editorialTables(m){
 function buildConsolidated(id){
  const c=consolidated(id),r=c.consolidation.profile,m=r.editorial||{};
  const a=el('article',undefined,'bm349-reading');a.dataset.bm349Card=id;a.dataset.bmConsolidated=id;
+ const draftKey='BM_CARD_DRAFT_V71:'+id;
+ const loadDraft=()=>{try{const raw=localStorage.getItem(draftKey);return raw?JSON.parse(raw):null}catch{return null}};
+ const applyDraftToCard=draft=>{
+  if(!draft||typeof draft!=='object')return;
+  if(typeof draft.front==='string'&&draft.front.trim())c.front=draft.front;
+  if(typeof draft.back==='string'&&draft.back.trim()){
+   c.back=draft.back;r.back=draft.back;
+   m.answer_paragraphs=draft.back.split(/\n{2,}/).map(s=>s.trim()).filter(Boolean);
+   if(Array.isArray(r.modules)){const m2=r.modules.find(x=>x.ord===2);if(m2)m2.texto=draft.back;}
+  }
+  if(typeof draft.mnemonic==='string'){c.mnemonic=draft.mnemonic;r.mnemonic=draft.mnemonic;}
+  if(Array.isArray(draft.highlights))m.highlights=draft.highlights;
+  if(Array.isArray(draft.media_captions)&&Array.isArray(m.media)){
+   for(const item of draft.media_captions){const target=m.media.find(x=>x.id===item.id);if(target&&typeof item.caption==='string')target.caption=item.caption;}
+  }
+ };
+ const existingDraft=loadDraft();
+ if(existingDraft)applyDraftToCard(existingDraft);
  a.append(el('h3',r.title));
  const addParagraphs=(host,text,paragraphs,tag=false)=>editorialBlocks(host,Array.isArray(paragraphs)&&paragraphs.join('\n\n')===text?paragraphs.join('\n\n'):text,m.highlights,m.formulas,tag);
  const tabDefs=[
   {key:'resposta',label:'Resposta'},
   {key:'regras',label:'Aplicação & Regras'},
   {key:'macete',label:'Macete & Fontes'},
-  {key:'modulos',label:'11 Módulos & Histórico'}
+  {key:'modulos',label:'11 Módulos & Histórico'},
+  {key:'editar',label:'✎ Editar & Formatar'}
  ];
  const tabBar=el('div',undefined,'bm349-tabs');tabBar.setAttribute('role','tablist');tabBar.setAttribute('aria-label','Seções do cartão');
  const panels={},tabs=[];
@@ -186,19 +205,22 @@ function buildConsolidated(id){
   panels[def.key]=panel;
  });
  a.append(tabBar);
+ const renderRespostaInto=(target,backText,paragraphs,highlightsList,mediaList,tablesList)=>{
+  target.replaceChildren();
+  editorialBlocks(target,Array.isArray(paragraphs)&&paragraphs.join('\n\n')===backText?paragraphs.join('\n\n'):backText,highlightsList,m.formulas,true);
+  for(const x of mediaList||[]){
+   if(!['VERSO_APOS_TENTATIVA','IMAGEM_DO_CARTAO','IMAGEM_DO_CARTÃO'].includes(x.role))continue;
+   const src=x.inline_svg?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.inline_svg):x.src;
+   if(src||x.private_original)target.append(figure({...x,id:x.id,role:x.role,caption:x.caption||x.id,src,private_card_id:id}));
+  }
+  if(tablesList.length){
+   for(const t of tablesList){try{target.append(table({...t,title:t.title||'Quadro comparativo'},highlightsList||[]));}catch(e){if(r.modules?.[5]?.texto)editorialBlocks(target,r.modules[5].texto,highlightsList);}}
+  }else if(r.modules?.[5]?.texto){target.append(el('h2','Comparação'));editorialBlocks(target,r.modules[5].texto,highlightsList);}
+  for(const f of m.formulas||[]){try{target.append(formula(f,highlightsList));}catch(e){const fallback=el('div',undefined,'formula');fallback.append(el('div',f.title||'Fórmula','formula-label'),el('p',r.modules?.[4]?.texto||''),el('small',f.units||'','formula-units'));target.append(fallback);}}
+ };
  const pResp=panels.resposta;
- addParagraphs(pResp,r.back,m.answer_paragraphs,true);
- for(const x of m.media||[]){
-  if(!['VERSO_APOS_TENTATIVA','IMAGEM_DO_CARTAO','IMAGEM_DO_CARTÃO'].includes(x.role))continue;
-  // Inline SVG is used as an inert image, never inserted as executable DOM.
-  const src=x.inline_svg?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.inline_svg):x.src;
-  if(src||x.private_original)pResp.append(figure({...x,id:x.id,role:x.role,caption:x.caption||x.id,src,private_card_id:id}));
- }
  const tables=editorialTables(m);
- if(tables.length){
-  for(const t of tables){try{pResp.append(table({...t,title:t.title||'Quadro comparativo'},m.highlights||[]));}catch(e){if(r.modules?.[5]?.texto)editorialBlocks(pResp,r.modules[5].texto,m.highlights);}}
- }else if(r.modules?.[5]?.texto){pResp.append(el('h2','Comparação'));editorialBlocks(pResp,r.modules[5].texto,m.highlights);}
- for(const f of m.formulas||[]){try{pResp.append(formula(f,m.highlights));}catch(e){const fallback=el('div',undefined,'formula');fallback.append(el('div',f.title||'Fórmula','formula-label'),el('p',r.modules?.[4]?.texto||''),el('small',f.units||'','formula-units'));pResp.append(fallback);}}
+ renderRespostaInto(pResp,r.back,m.answer_paragraphs,m.highlights||[],m.media||[],tables);
  const pRegras=panels.regras;
  const addBlock=(host,heading,txt)=>{if(!txt)return;const sec=el('section',undefined,'bm349-section-block');sec.append(el('h2',heading));addParagraphs(sec,txt);host.append(sec);};
  addBlock(pRegras,c.group==='PORTUGUES'?'Como aplicar':'Mecanismo',r.modules?.[3]?.texto);
@@ -219,7 +241,145 @@ function buildConsolidated(id){
  if(original){hist.append(el('h4','Versão anterior do núcleo'),historic(original.front),historic(original.back),historic(original.expl));}
  hist.append(el('p','IDs históricos preservados: '+(c.consolidation.historical_ids||[]).join(', ')));
  pMod.append(details('Resposta evolutiva integral — 11 módulos e histórico',hist,'evolution'));
- a.append(pResp,pRegras,pMacete,pMod);
+
+ // VS71: 5ª aba — Editor visual com prévia ao vivo (grifos M04 + SVGs + tabelas) e botão Sincronizar
+ const pEdit=panels.editar;
+ const edGrid=el('div',undefined,'bm349-editor-grid');
+ const edForm=el('div',undefined,'bm349-editor-form');
+ const edLive=el('div',undefined,'bm349-editor-live');
+ const liveHead=el('div','Prévia ao vivo (idêntica ao verso com grifos e SVGs)','bm349-editor-live-head');
+ const liveBody=el('div',undefined,'bm349-editor-live-body');
+ edLive.append(liveHead,liveBody);
+
+ const state={
+  front:String(c.front||''),
+  back:String(r.back||c.back||''),
+  mnemonic:String(r.mnemonic||c.mnemonic||''),
+  highlights:JSON.parse(JSON.stringify(m.highlights||[])),
+  media:JSON.parse(JSON.stringify(m.media||[]))
+ };
+
+ const mkField=(lbl,val,rows)=>{
+  const wrap=el('label',undefined,'bm349-ed-field');
+  wrap.append(el('span',lbl,'bm349-ed-label'));
+  const ta=document.createElement('textarea');ta.rows=rows;ta.value=val;ta.className='bm349-ed-ta';
+  wrap.append(ta);return {wrap,ta};
+ };
+ const fFront=mkField('Pergunta (Frente)',state.front,3);
+ const fBack=mkField('Verso (selecione um trecho abaixo para grifar)',state.back,8);
+ const fMnem=mkField('Macete',state.mnemonic,3);
+
+ const hlBar=el('div',undefined,'bm349-hl-bar');
+ const hlInfo=el('span','Grifar seleção no verso:','bm349-hl-info');
+ const boldChkWrap=el('label',undefined,'bm349-hl-bold-chk');
+ const boldChk=document.createElement('input');boldChk.type='checkbox';
+ boldChkWrap.append(boldChk,document.createTextNode(' Negrito (Erro real)'));
+ const palette=[
+  {kind:'core',color:'#FDE68A',label:'Regra'},
+  {kind:'agent',color:'#BBF7D0',label:'Agente/Ação'},
+  {kind:'condition',color:'#BAE6FD',label:'Condição'},
+  {kind:'exception',color:'#FECDD3',label:'Exceção'}
+ ];
+ const chipsHost=el('div',undefined,'bm349-hl-chips');
+ const edStatus=el('p',existingDraft?'Rascunho local ativo neste navegador. Clique em Sincronizar para exportar o delta atualizado.':'Edite texto, grifos ou legendas dos SVGs e clique em Sincronizar.','bm349-ed-status');
+
+ const refreshLive=()=>{
+  const paras=state.back.split(/\n{2,}/).map(s=>s.trim()).filter(Boolean);
+  renderRespostaInto(liveBody,state.back,paras,state.highlights,state.media,tables);
+  chipsHost.replaceChildren();
+  if(!state.highlights.length){chipsHost.append(el('small','Nenhum grifo ativo neste cartão.','muted'));return;}
+  state.highlights.forEach((h,idx)=>{
+   const chip=el('span',undefined,'bm349-hl-chip');
+   chip.style.background=h.color||'#FDE68A';
+   const txt=el('span',(h.text||'').slice(0,48)+((h.text||'').length>48?'…':''));
+   if(h.bold)txt.style.fontWeight='800';
+   const bBtn=el('button','B','bm349-chip-btn');bBtn.type='button';bBtn.title='Alternar negrito (erro real)';
+   bBtn.onclick=()=>{h.bold=!h.bold;if(h.bold&&!h.error_evidence)h.error_evidence='EDIT-MANUAL-'+id;refreshLive();};
+   const xBtn=el('button','×','bm349-chip-btn');xBtn.type='button';xBtn.title='Remover grifo';
+   xBtn.onclick=()=>{state.highlights.splice(idx,1);refreshLive();};
+   chip.append(txt,bBtn,xBtn);chipsHost.append(chip);
+  });
+ };
+
+ hlBar.append(hlInfo);
+ for(const p of palette){
+  const b=el('button',p.label,'bm349-hl-btn');b.type='button';b.style.background=p.color;
+  b.onclick=()=>{
+   const s=fBack.ta.selectionStart,e=fBack.ta.selectionEnd;
+   const sel=fBack.ta.value.slice(s,e).trim();
+   if(!sel||sel.length<2){edStatus.textContent='Selecione primeiro um trecho dentro do campo Verso para aplicar o grifo.';return;}
+   const item={text:sel,kind:p.kind,color:p.color};
+   if(boldChk.checked){item.bold=true;item.error_evidence='EDIT-MANUAL-'+id;}
+   const prevIdx=state.highlights.findIndex(x=>x.text===sel);
+   if(prevIdx>=0)state.highlights[prevIdx]=item;else state.highlights.push(item);
+   edStatus.textContent='Grifo adicionado na prévia ao vivo ('+p.label+').';
+   refreshLive();
+  };
+  hlBar.append(b);
+ }
+ hlBar.append(boldChkWrap);
+
+ // SVGs captions editor
+ const svgBox=el('div',undefined,'bm349-ed-svgs');
+ const svgItems=state.media.filter(x=>x.inline_svg||x.svg_inline);
+ if(svgItems.length){
+  svgBox.append(el('span','SVGs do cartão ('+svgItems.length+') — ajuste a legenda se precisar:','bm349-ed-label'));
+  svgItems.forEach(item=>{
+   const row=el('div',undefined,'bm349-ed-svg-row');
+   const inp=document.createElement('input');inp.type='text';inp.value=item.caption||item.id;inp.className='bm349-ed-inp';
+   inp.addEventListener('input',()=>{item.caption=inp.value;refreshLive();});
+   row.append(el('small',item.id,'bm349-ed-svg-id'),inp);
+   svgBox.append(row);
+  });
+ }
+
+ fFront.ta.addEventListener('input',()=>{state.front=fFront.ta.value;});
+ fBack.ta.addEventListener('input',()=>{state.back=fBack.ta.value;refreshLive();});
+ fMnem.ta.addEventListener('input',()=>{state.mnemonic=fMnem.ta.value;});
+
+ const actions=el('div',undefined,'bm349-ed-actions');
+ const btnSync=el('button','⟳ Sincronizar','bm349-btn-sync');btnSync.type='button';
+ const btnReset=el('button','Restaurar original','bm349-btn-reset');btnReset.type='button';
+
+ btnSync.onclick=()=>{
+  const draft={
+   schema:'BM-CARD-EDIT-DELTA/1',
+   card_id:id,
+   updated_at:new Date().toISOString(),
+   front:state.front.trim(),
+   back:state.back.trim(),
+   answer_paragraphs:state.back.trim().split(/\n{2,}/).map(s=>s.trim()).filter(Boolean),
+   mnemonic:state.mnemonic.trim(),
+   highlights:state.highlights.filter(h=>h.text&&state.back.includes(h.text)),
+   media_captions:state.media.map(x=>({id:x.id,caption:x.caption||x.id})),
+   srs_modified:false
+  };
+  try{localStorage.setItem(draftKey,JSON.stringify(draft));}catch{}
+  applyDraftToCard(draft);
+  const modalFront=document.querySelector('#bmCardPeekV050 .bm-v050-peek-front');
+  if(modalFront&&window.BancoMestreVisualizarCardV050?.currentId===id)modalFront.textContent=draft.front;
+  renderRespostaInto(pResp,r.back,m.answer_paragraphs,m.highlights||[],m.media||[],tables);
+  // Download clean delta JSON for sealed Drive promotion (preserves Drive-First integrity & SRS)
+  try{
+   const blob=new Blob([JSON.stringify(draft,null,2)],{type:'application/json;charset=utf-8'});
+   const url=URL.createObjectURL(blob);
+   const dl=document.createElement('a');dl.href=url;dl.download='DELTA_EDIT_'+id+'.json';dl.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }catch{}
+  edStatus.textContent='Sincronizado na sessão e salvo neste navegador! Arquivo DELTA_EDIT_'+id+'.json baixado para promoção oficial no Drive (SRS intacto).';
+ };
+ btnReset.onclick=()=>{
+  try{localStorage.removeItem(draftKey);}catch{}
+  edStatus.textContent='Rascunho local removido. Recarregue a consulta para restaurar os dados originais do Drive.';
+ };
+
+ actions.append(btnSync,btnReset);
+ edForm.append(fFront.wrap,fBack.wrap,hlBar,chipsHost,fMnem.wrap,svgBox,actions,edStatus);
+ edGrid.append(edForm,edLive);
+ pEdit.append(edGrid);
+ refreshLive();
+
+ a.append(pResp,pRegras,pMacete,pMod,pEdit);
  return a;
 }
 

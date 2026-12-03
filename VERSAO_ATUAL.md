@@ -1,3 +1,7 @@
+## VS71 — Destaque visual, Guia de Português com pergunta e aba Editar & Formatar ao vivo (03/12/2026)
+
+Melhorada a apresentação e hierarquia visual do leitor (`v349_shared_reader.css`): caixa de pergunta destacada (`.bm163-question`), breadcrumb (`Português › Assunto`) e pills/tags com contraste alto, tabelas com cabeçalho destacado e zebra suave, SVGs em moldura limpa e preservação estrita de `mark` normal (`400`) × erro real (`800`). Lista do Guia de Português (`index.html`) agora exibe badge de ID e a pergunta (`front`) em cada item. Adicionada a 5ª aba **✎ Editar & Formatar** em `v417_shared_reader.js` com prévia ao vivo idêntica ao verso (grifos M04 + SVGs + tabelas), barra de grifos clicável, edição de legendas de SVGs e botão **Sincronizar** (aplica na sessão, salva rascunho local e baixa `DELTA_EDIT_<ID>.json` sem alterar SRS ou corromper o catálogo).
+
 ## VS70 — Grifos sem erro com peso normal e negrito exclusivo para erro real (02/12/2026)
 
 Ajustado o peso tipográfico de grifos comuns no leitor (`.bm349-reading mark` de `font-weight: 500` para `400`, reforçado em `#bmCardPeekV050 .bm349-reading mark{font-weight:400!important}`), preservando `mark.error{font-weight:800!important}` exclusivamente para termos ligados a erro real documentado. Sem alterar catálogo público, SRS ou OAuth.
