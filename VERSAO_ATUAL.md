@@ -1,3 +1,9 @@
+## VS74 — Correção de HTTP 403 em cartões TRT/módulos estáticos e ordem visual do cabeçalho do cartão (03/12/2026)
+
+- **Correção definitiva de `Falha ao carregar o cartão: HTTP 403`**: liberado em `assets/bm-account/connection-v454.js` o `GET` somente leitura na mesma origem exclusivamente para a lista restrita de JSONs estáticos de módulos de cartões (`trt01/trt02`, `petro14_c014_v242`, `restauracao_*_v349`, `petro28/24/20_29`, `v199_reauditoria_adenda_5_cartoes`, `layers_public_v274_sync`), mantendo bloqueadas todas as demais rotas externas ou mutações.
+- **Ordem visual limpa nos cards da grade (`#cartoes #cardRows`)**: ajustada em `assets/v349_shared_reader.css` a ordem flex explícita (`1: disciplina/origem → 2: ID → 3: assunto/subassunto (.bm163-card-info) → 4: título do guia (.bm73-card-guide-title) → 5: pergunta (h3) → 6: fonte`), impedindo que o título subisse acima da faixa (`order: 0`) e trazendo os chips de assunto/subassunto para cima da pergunta.
+Sem alterar catálogo público, SRS, OAuth ou arquivos privados do Drive.
+
 ## VS73 — Listas semânticas, ordem didática (texto → quadros → figuras), hierarquia visual do cartão e editor sob demanda (03/12/2026)
 
 Atende integralmente os achados de leitor da auditoria externa de Português (`relatorio_auditoria_portugues.md`) e melhora a apresentação e o destaque do assunto nos cartões:

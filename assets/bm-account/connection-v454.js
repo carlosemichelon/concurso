@@ -190,6 +190,10 @@ window.BMStudyTemplate="<!doctype html>\n<html lang=\"pt-BR\"><head><meta charse
  window.fetch=async(input,opts={})=>{
   const u=new URL(typeof input==='string'?input:input.url||String(input),location.href),method=String(opts.method||input?.method||'GET').toUpperCase();
   if(method==='GET'&&u.origin===location.origin&&u.pathname===new URL('controle-estudos-v415.html',base).pathname)return new Response(window.BMStudyTemplate,{status:200,headers:{'Content-Type':'text/html'}});
+  const relPath=u.pathname.startsWith(base.pathname)?u.pathname.slice(base.pathname.length):'';
+  if(method==='GET'&&u.origin===location.origin&&/^assets\/(?:trt0[12]_c\d{3}_v\d+|petro14_c014_v242|restauracao_(?:didatica|legados)_v349|petro28_sync_v345|petro24_regularizacao_v346|petro20_29_delta_v347|v199_reauditoria_adenda_5_cartoes|layers_public_v274_sync)\.json$/.test(relPath)){
+   return nativeFetch(u.href,{cache:opts.cache||'default'});
+  }
   // Legacy/public data and network mutations remain blocked in this mode.
   if(u.origin!==location.origin||!u.pathname.startsWith('/api/vs41/'))return json({error:'Fonte não autorizada'},403);
   const p=session;if(closed||!p)return json({error:'Conecte sua conta Google para consultar dados privados'},401);
