@@ -266,45 +266,28 @@ function buildConsolidated(id){
  a.append(el('h3',r.title));
  const addParagraphs=(host,text,paragraphs,tag=false)=>editorialBlocks(host,Array.isArray(paragraphs)&&paragraphs.join('\n\n')===text?paragraphs.join('\n\n'):text,m.highlights,m.formulas,tag);
  const verbPractice=window.BMVerbPractice?.mount(r)||null;
- const tabDefs=[
-  {key:'resposta',label:'Resposta'},
-  {key:'regras',label:'Aplicação & Regras'},
-  {key:'macete',label:'Macete & Fontes'},
-  {key:'modulos',label:'11 Módulos & Histórico'},
-  {key:'editar',label:'✎ Editar & Formatar'}
- ];
- if(verbPractice)tabDefs.splice(1,0,{key:'conjugacao',label:'Treino de conjugação'});
- const tabBar=el('div',undefined,'bm349-tabs');tabBar.setAttribute('role','tablist');tabBar.setAttribute('aria-label','Seções do cartão');
- const panels={},tabs=[];
- let editMounted=false,onEditOpen=null;
- const activate=key=>{
-  for(const t of tabs){
-   const on=t.dataset.tabKey===key;
-   t.setAttribute('aria-selected',String(on));
-   t.tabIndex=on?0:-1;
-  }
-  for(const [k,panel] of Object.entries(panels))panel.hidden=k!==key;
-  if(key==='editar'&&!editMounted&&typeof onEditOpen==='function'){editMounted=true;onEditOpen();}
- };
- tabDefs.forEach((def,idx)=>{
-  const btn=el('button',def.label,'bm349-tab');
-  btn.type='button';btn.dataset.tabKey=def.key;
-  btn.setAttribute('role','tab');
-  btn.setAttribute('aria-selected',idx===0?'true':'false');
-  btn.tabIndex=idx===0?0:-1;
-  btn.onclick=()=>activate(def.key);
-  btn.onkeydown=e=>{
-   if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
-   e.preventDefault();
-   const next=tabs[(idx+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];
-   activate(next.dataset.tabKey);next.focus();
-  };
-  tabs.push(btn);tabBar.append(btn);
+ // Leitura contínua: resposta e aprofundamentos sempre visíveis; apenas o editor é recolhível.
+ const tabBar=el('div',undefined,'bm349-tabs bm349-editbar');
+ tabBar.setAttribute('aria-label','Ferramentas do cartão');
+ const panels={};
+ for(const key of ['resposta','regras','macete','modulos','editar',...(verbPractice?['conjugacao']:[])]){
   const panel=el('div',undefined,'bm349-tab-panel');
-  panel.setAttribute('role','tabpanel');panel.dataset.tabPanel=def.key;
-  if(idx!==0)panel.hidden=true;
-  panels[def.key]=panel;
- });
+  panel.dataset.tabPanel=key;
+  panels[key]=panel;
+ }
+ panels.editar.hidden=true;
+ const editButton=el('button','✎ Editar & Formatar','bm349-tab');
+ editButton.type='button';editButton.dataset.tabKey='editar';
+ editButton.setAttribute('aria-expanded','false');
+ let editMounted=false,onEditOpen=null;
+ editButton.onclick=()=>{
+  const opening=panels.editar.hidden;
+  panels.editar.hidden=!opening;
+  editButton.setAttribute('aria-expanded',String(opening));
+  editButton.textContent=opening?'✕ Fechar edição':'✎ Editar & Formatar';
+  if(opening&&!editMounted&&typeof onEditOpen==='function'){editMounted=true;onEditOpen();}
+ };
+ tabBar.append(editButton);
  a.append(tabBar);
  if(verbPractice)panels.conjugacao.append(verbPractice);
  const renderRespostaInto=(target,backText,paragraphs,highlightsList,mediaList,tablesList)=>{
@@ -490,7 +473,9 @@ function buildConsolidated(id){
  pEdit.append(edGrid);
  onEditOpen=refreshLive;
 
- a.append(pResp,pRegras,pMacete,pMod,pEdit);
+ a.append(pEdit,pResp);
+ if(verbPractice)a.append(panels.conjugacao);
+ a.append(pRegras,pMacete,pMod);
  return a;
 }
 
